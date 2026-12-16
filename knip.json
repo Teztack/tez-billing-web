@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6.48.0/schema.json",
+  "entry": [
+    "src/scripts/*.ts",
+    "src/**/*.test.{ts,tsx}",
+    "e2e/**/*.ts",
+    "tez.config.ts",
+    "src/components/charts/BarChart.tsx",
+    "src/components/map/MapView.tsx"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts"],
+  "ignoreDependencies": ["@heroui/styles", "@lhci/cli", "eslint-config-next", "tailwindcss"],
+  "ignore": ["src/api/generated/**"],
+  "ignoreExportsUsedInFile": true
+}

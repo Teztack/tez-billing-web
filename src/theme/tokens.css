@@ -1,0 +1,31 @@
+/*
+  THE place for colours and spacing (lint refuses hex colours and fixed Tailwind
+  shades anywhere else). Contrast of text on surface is ≥ 4.5:1 (WCAG AA) in both themes.
+  Use the theme classes: bg-surface, bg-surface-raised, text-fg, text-muted, border-line,
+  bg-accent, text-accent-fg, text-danger.
+*/
+
+@theme {
+  --color-surface: #ffffff;
+  --color-surface-raised: #f6f7f9;
+  --color-fg: #111827;
+  --color-muted: #4b5563;
+  --color-line: #d1d5db;
+  --color-accent: #1d4ed8;
+  --color-accent-fg: #ffffff;
+  --color-danger: #b91c1c;
+  --radius-card: 0.75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-surface: #0b1120;
+    --color-surface-raised: #111a2e;
+    --color-fg: #f3f4f6;
+    --color-muted: #a7b0be;
+    --color-line: #334155;
+    --color-accent: #93b4ff;
+    --color-accent-fg: #0b1120;
+    --color-danger: #fca5a5;
+  }
+}

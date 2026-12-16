@@ -1,0 +1,10 @@
+# gitleaks: default rules + our allow-list. Never allow-list a real secret: rotate it.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test fixtures and documented development defaults"
+# .tez/ holds file hashes (manifest, lock), which look like keys to the generic rule
+# build output and reports are never committed (.gitignore) but `gitleaks dir` scans the working tree
+paths = ['''bun\.lock''', '''openapi\.snapshot\.json''', '''\.tez/''', '''\.next/''', '''node_modules/''', '''coverage/''', '''dist/''', '''\.lighthouseci/''', '''playwright-report/''', '''test-results/''']
+regexes = ['''dev-only-[a-z-]+''', '''test-secret-test-secret''', '''test-admin-token''', '''postgres://postgres:postgres@''']

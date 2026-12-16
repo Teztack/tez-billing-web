@@ -1,0 +1,15 @@
+name: nightly
+
+on:
+  schedule: [{ cron: "17 2 * * *" }]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+  issues: write
+
+jobs:
+  nightly:
+    uses: "teztack/tez-forge/.github/workflows/nightly.reusable.yml@v0"
+    with: { template: "frontend-web" }

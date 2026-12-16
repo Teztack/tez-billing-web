@@ -1,0 +1,18 @@
+# Required checks. The jobs live in tez-forge, so a gate changed there changes here.
+name: pr
+
+on:
+  pull_request:
+  push: { branches: [main] }
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: "teztack/tez-forge/.github/workflows/pr.reusable.yml@v0"
+    with: { template: "frontend-web" }

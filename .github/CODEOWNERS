@@ -1,0 +1,4 @@
+# Owners review every PR in their area. Keep in sync with docs/ONBOARDING.md.
+*       @teztack/tezretail-web-maintainers
+/.github/  @teztack/platform
+/docs/decisions/  @teztack/tezretail-web-maintainers @teztack/platform

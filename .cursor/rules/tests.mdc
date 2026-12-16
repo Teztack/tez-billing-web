@@ -1,0 +1,13 @@
+---
+description: Writing tests in tezretail-web
+globs: ["**/*.test.ts", "**/*.test.tsx", "e2e/**", "src/tests/**"]
+alwaysApply: false
+---
+
+- Name what the behaviour is, not the function: `test("an empty update is a 422, not a 500")`.
+- Unit (`*.test.ts`): no database, no network. Integration (`*.int.test.ts`): in-memory Postgres via the preload.
+- Use the helpers (`src/tests/helpers`, `@teztack/test-kit`): `createWorkspace()`, `signedInMember()`, `TestClient`.
+- Bugfix = a test that fails before the fix. Never commit `.only` / `.skip` (lint fails).
+- Assert the error shape: `{ error: { code, message, requestId } }`, not just the status.
+- Don't mock what you own; mock the edge (mail transport, external HTTP via MSW).
+- Thresholds (coverage, perf, Lighthouse) live in `tez.config.ts`; changing one needs an ADR.

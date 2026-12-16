@@ -1,0 +1,14 @@
+{
+  "name": "tezretail-web",
+  "image": "mcr.microsoft.com/devcontainers/base:2.2.7-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/michidk/devcontainers-features/bun:1": { "version": "1.4.3" }
+  },
+  "postCreateCommand": "bun install && bunx playwright install --with-deps chromium || true",
+  "forwardPorts": [4046, 3046, 3346, 8071],
+  "customizations": {
+    "vscode": { "extensions": ["biomejs.biome", "dbaeumer.vscode-eslint", "ms-playwright.playwright", "humao.rest-client"] }
+  }
+}

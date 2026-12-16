@@ -1,0 +1,19 @@
+{
+  "tez": "0.4.4",
+  "files": {
+    "AGENTS.md": "99067fbf2da6893815ac92d9d5178ea8f3ea896ffa64420d3ca53aeda86379fd",
+    ".claude/commands/fix-ci.md": "0b6c538b3ba395cb4081b95bacb417493b859a1da7c9f559f0701e376570d365",
+    ".claude/commands/new-page.md": "65d335be8dbd94cc6d4f0b14619dc58321df952ab687c34fa8ec368162737484",
+    ".claude/commands/review.md": "dd8527bf8ca4c217b7eb55b3f6839ca901dc0f50669f1a06cb33c8a0e21a1362",
+    ".claude/settings.json": "d2a4c5770a8a91636d9392565a2d15a405d40b75dd1227dacade0a65b514d1a6",
+    "CLAUDE.md": "1aaadf66d5eb05d095bc70a1387b7c1e15e84c90805f50bff3b7d3f52c309d2f",
+    ".github/copilot-instructions.md": "7240ad778425649d6a09414d6a03f546156534f6a2bad13d2a2128e1e6171528",
+    ".cursor/rules/general.mdc": "365de9d9a2df318de00c6ad2f1463180a5885a992453bba4e658e0560a31025d",
+    ".cursor/rules/tests.mdc": "3157f9e24ac551e55b790d6c7bfe8c1129558aedcd3ec361d02de2c7dced0ddf",
+    "docs/CONVENTIONS.md": "5343ba3748388e834d7aa83e0bc99332157a9dd9ccc89b4abaa0056d22bd4b9e",
+    "docs/ONBOARDING.md": "7a88a78071a5e50b05fe3a6a0ee81fc22bb5762b84121f9419c1c0964fb363e2",
+    "docs/RELEASING.md": "026dd9229016f624dfaf88a819380f775a5085eceb977f7a8f8fa31c3a51d62b",
+    "docs/SECURITY.md": "6cafd4629dd5dd7063335cbcc5fb451f525916b751984b24f2eaa0d4765b2648",
+    "docs/TESTING.md": "4427d02501b1d591ba59d959c2a02e9e522390b13463dd428d9b32f8efe40b11"
+  }
+}

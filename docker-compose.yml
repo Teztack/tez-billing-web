@@ -1,0 +1,30 @@
+# Production-like run of the web image (used by `bun run docker:smoke`). For day-to-day
+# development use `bun run dev` / `bun run dev:mock`.
+# The API lives in its own repo: by default the container talks to one running on this
+# machine (its `bun run dev` or its own docker compose). Point it elsewhere with
+#   API_URL=https://api.example.com docker compose up --build
+name: "tezretail-web-prod"
+
+services:
+  web:
+    build:
+      context: .
+      args:
+        API_URL: "${API_URL:-http://host.docker.internal:4046}"
+        NEXT_PUBLIC_APP_URL: "${NEXT_PUBLIC_APP_URL:-http://localhost:3046}"
+        NEXT_PUBLIC_PLATFORM_DOMAIN: "${NEXT_PUBLIC_PLATFORM_DOMAIN:-}"
+    image: "tezretail-web-web"
+    container_name: "tezretail-web-smoke"
+    ports: ["3046:3000"]
+    environment:
+      API_URL: "${API_URL:-http://host.docker.internal:4046}"
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/robots.txt > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    read_only: true
+    # Next.js writes its image/fetch cache here; owned by the image's `node` user (uid 1000)
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    security_opt: ["no-new-privileges:true"]

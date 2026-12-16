@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.github
+.tez
+.env
+.env.*
+!.env.example
+coverage
+playwright-report
+test-results
+.lighthouseci
+e2e
+docs
+*.md

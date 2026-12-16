@@ -1,0 +1,37 @@
+# Local development infrastructure. Use `tez dev up [--profile obs|perf|full]` (wraps this file).
+# Ports come from .env (unique per repo) so many repos can run side by side. All tags pinned.
+#
+#   core (default)  Postgres 16, Redis 7, Mailpit (mail catcher)        + `--profile s3` SeaweedFS
+#   obs             OpenTelemetry Collector → Grafana LGTM (Loki, Grafana, Tempo, Prometheus)
+#   perf            k6 runner, Lighthouse CI server
+#   full            everything
+name: "tezretail-web-dev"
+
+services:
+  lgtm:
+    image: grafana/otel-lgtm:0.41.1
+    profiles: [obs, full]
+    ports:
+      - "${GRAFANA_PORT:-3346}:3000"
+      - "${OTLP_HTTP_PORT:-4364}:4318"
+    environment: { GF_AUTH_ANONYMOUS_ENABLED: "true", GF_AUTH_ANONYMOUS_ORG_ROLE: Admin }
+    volumes:
+      - ./infra/grafana/dashboards.yml:/otel-lgtm/grafana/conf/provisioning/dashboards/tez.yml:ro
+      - ./infra/grafana/dashboards:/otel-lgtm/tez-dashboards:ro
+
+  k6:
+    image: grafana/k6:1.8.3
+    profiles: [perf, full]
+    entrypoint: ["sleep", "infinity"]
+    network_mode: host
+    volumes: [./perf/k6:/scripts:ro]
+
+  lhci:
+    image: patrickhulce/lhci-server:0.16.1
+    profiles: [perf, full]
+    ports: ["${LHCI_PORT:-9001}:9001"]
+    volumes: [lhcidata:/data]
+
+volumes:
+  s3data:
+  lhcidata:

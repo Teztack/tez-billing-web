@@ -1,0 +1,24 @@
+# Git hooks (installed by `bun install`). Same checks as CI, fastest first.
+# Skip once in an emergency with LEFTHOOK=0 — CI still runs everything.
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: "*.{ts,tsx,js,mjs,json,css,md}"
+      run: bunx biome format --write --no-errors-on-unmatched {staged_files}
+      stage_fixed: true
+    lint:
+      glob: "*.{ts,tsx}"
+      run: bunx eslint --max-warnings 0 {staged_files}
+    secrets:
+      run: bunx standards-check secrets
+
+commit-msg:
+  commands:
+    conventional:
+      run: bunx standards-check commit-msg {1}
+
+pre-push:
+  commands:
+    fast-gate:
+      run: bunx tez check --fast
