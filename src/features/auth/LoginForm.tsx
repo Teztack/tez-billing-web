@@ -6,9 +6,9 @@ import { Button, ErrorState, Field } from "@/components/ui";
 import { useSignIn } from "@/hooks/use-session";
 import { ApiError } from "@/lib/api-client";
 
-/* Email + password sign-in. On success: to the dashboard (or ?redirect=, same-site paths only). */
+/* Email + password sign-in. On success: to the billing counter (or ?redirect=, same-site paths only). */
 
-const safeRedirect = (target: string | null) => (target?.startsWith("/") && !target.startsWith("//") ? target : "/dashboard");
+const safeRedirect = (target: string | null) => (target?.startsWith("/") && !target.startsWith("//") ? target : "/pos");
 
 export function LoginForm({ redirectTo }: { redirectTo: string | null }) {
   const signIn = useSignIn();

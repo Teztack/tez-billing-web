@@ -1,9 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { waitFor } from "@testing-library/react";
+import { useQuery } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
-import { MyProjects } from "@/features/dashboard/MyProjects";
+import { listBills } from "@/api/account/billing.api";
 import { server } from "@/tests/msw";
 import { renderWithQuery } from "@/tests/render";
+import { useLiveUpdates } from "./use-live-updates";
+
+/* A screen that shows held bills and listens for changes, like the counter does. */
+function HeldBillsProbe({ slug }: { slug: string }) {
+  const { data } = useQuery({ queryKey: ["bills", slug, "held"], queryFn: () => listBills(slug, { status: "held" }) });
+  useLiveUpdates(slug);
+  return <p>{data?.data.length ?? 0} held</p>;
+}
 
 /* A fake EventSource: the test plays the server's events. */
 class FakeEventSource {
@@ -24,7 +33,7 @@ class FakeEventSource {
   }
 }
 
-const MY_PROJECTS = /\/api\/(?:[^/]+\/)?account\/projects$/;
+const BILLS = /\/api\/(?:[^/]+\/)?account\/bills(\?.*)?$/;
 const original = globalThis.EventSource;
 
 beforeEach(() => {
@@ -38,17 +47,17 @@ describe("useLiveUpdates", () => {
   test("a change made elsewhere refetches what's on screen; unmount closes the stream", async () => {
     let fetches = 0;
     server.use(
-      http.get(MY_PROJECTS, () => {
+      http.get(BILLS, () => {
         fetches++;
-        return HttpResponse.json({ data: [] });
+        return HttpResponse.json({ data: [], page: { page: 1, pageSize: 25, totalCount: 0, totalPages: 0 } });
       }),
     );
-    const view = renderWithQuery(<MyProjects slug="acme" />);
+    const view = renderWithQuery(<HeldBillsProbe slug="acme" />);
     await waitFor(() => expect(fetches).toBe(1));
     const source = FakeEventSource.last;
     expect(source?.url).toMatch(/\/api\/(acme\/)?account\/events$/);
 
-    source?.emit("change", { type: "project.update", targetType: "project", targetId: "p1", at: "" });
+    source?.emit("change", { type: "bill.hold", targetType: "bill", targetId: "b1", at: "" });
     await waitFor(() => expect(fetches).toBe(2));
 
     view.unmount();

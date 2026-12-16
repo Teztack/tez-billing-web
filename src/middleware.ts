@@ -10,12 +10,13 @@ import { hostTarget, normalizeHost } from "@/lib/tenant-host";
     acme.com/about          → /acme/about     custom domain, via GET /api/resolve-host
     example.com/            → /               platform home
   Every path is prefixed here, so one tenant's pages can't be reached from another's host.
-  Signed-out visitors to /dashboard go to /login (the API checks everything again).
+  Signed-out visitors to the store screens go to /login (the API checks everything again).
 */
 
 const SESSION_COOKIES = ["tezretail.session_token", "__Secure-tezretail.session_token"];
 const hasSession = (request: NextRequest) => SESSION_COOKIES.some((name) => Boolean(request.cookies.get(name)?.value));
-const needsLogin = (pathname: string) => /^\/(dashboard|support)(\/|$)/.test(pathname);
+// Every store screen is for signed-in staff (the API checks again on each call)
+const needsLogin = (pathname: string) => /^\/(dashboard|support|pos|bills|catalog|settings)(\/|$)/.test(pathname);
 
 const API_URL = process.env.API_URL ?? "http://localhost:4046";
 const PLATFORM_DOMAIN = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "";

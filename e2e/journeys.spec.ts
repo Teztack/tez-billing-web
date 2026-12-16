@@ -1,30 +1,49 @@
-import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /* Critical journeys. Keep them few and stable: each one is a promise to users. */
 
-test("visitors see the public projects and open one", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
-  await page.getByRole("link", { name: "Website" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Website" })).toBeVisible();
-  await expect(page).toHaveTitle(/Website/);
-});
-
-test("an unknown project is a friendly 404", async ({ page }) => {
-  const res = await page.goto("/projects/does-not-exist");
-  expect(res?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-});
-
-test("members sign in and see their projects", async ({ page }) => {
-  await page.goto("/dashboard");
-  await expect(page).toHaveURL(/\/login\?redirect=%2Fdashboard/);
+async function signIn(page: Page) {
   await page.getByLabel("Email").fill("owner@acme.test");
   await page.getByLabel("Password").fill("password-1234");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "My projects" })).toBeVisible();
-  await expect(page.getByText("Role: lead").first()).toBeVisible();
+}
+
+test("signed-out visitors are sent to sign in, then land on the billing counter", async ({ page }) => {
+  await page.goto("/pos");
+  await expect(page).toHaveURL(/\/login\?redirect=%2Fpos/);
+  await signIn(page);
+  await expect(page.getByRole("heading", { level: 1, name: /Billing/ })).toBeVisible();
+});
+
+test("a cashier scans an item, takes cash and gets a GST invoice", async ({ page }) => {
+  await page.goto("/pos");
+  await signIn(page);
+  const scan = page.getByLabel("Scan barcode or search item");
+  await scan.fill("2000000000015");
+  await scan.press("Enter");
+  await expect(page.getByRole("table", { name: "Items on this bill" })).toContainText("Cotton Kurta");
+  await scan.fill("2000000000015");
+  await scan.press("Enter");
+  await expect(page.getByLabel(/Quantity of Cotton Kurta/)).toHaveText("2");
+  await expect(page.getByLabel("Bill totals")).toContainText("₹2,598.00");
+  await page.getByRole("button", { name: "Fill" }).first().click();
+  await page.getByRole("button", { name: "Save & print" }).click();
+  await expect(page.getByRole("article", { name: /Invoice ACM\// })).toContainText("TAX INVOICE");
+  await expect(page.getByRole("article")).toContainText("GSTIN 33AAACB1234C1Z5");
+});
+
+test("members read the support team's answer and ask a new question", async ({ page }) => {
+  await page.goto("/support");
+  await signIn(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
+  await expect(page.getByText("Notice: Maintenance on Sunday")).toBeVisible();
+  await page.getByRole("link", { name: "Export button does nothing" }).click();
+  await expect(page.getByText("Fixed in version 2.1. Please try again.")).toBeVisible();
+  await page.getByRole("link", { name: "All tickets" }).click();
+  await page.getByLabel("Subject").fill("Invoices are late");
+  await page.getByLabel("What happened?").fill("Since Monday.");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Sent." })).toBeVisible();
 });
 
 test("a wrong password is explained, not a dead end", async ({ page }) => {
@@ -47,24 +66,4 @@ test("a forgotten password can be reset from the emailed link", async ({ page })
   await page.getByLabel("Repeat the new password").fill("a-long-new-password");
   await page.getByRole("button", { name: "Save the new password" }).click();
   await expect(page.getByRole("status")).toContainText("signed out on every device");
-});
-
-async function signIn(page: Page) {
-  await page.getByLabel("Email").fill("owner@acme.test");
-  await page.getByLabel("Password").fill("password-1234");
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
-
-test("members read the support team's answer and ask a new question", async ({ page }) => {
-  await page.goto("/support");
-  await signIn(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
-  await expect(page.getByText("Notice: Maintenance on Sunday")).toBeVisible();
-  await page.getByRole("link", { name: "Export button does nothing" }).click();
-  await expect(page.getByText("Fixed in version 2.1. Please try again.")).toBeVisible();
-  await page.getByRole("link", { name: "All tickets" }).click();
-  await page.getByLabel("Subject").fill("Invoices are late");
-  await page.getByLabel("What happened?").fill("Since Monday.");
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Sent." })).toBeVisible();
 });

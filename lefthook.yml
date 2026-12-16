@@ -9,7 +9,8 @@ pre-commit:
       stage_fixed: true
     lint:
       glob: "*.{ts,tsx}"
-      run: bunx eslint --max-warnings 0 {staged_files}
+      # --no-warn-ignored: staged generated files are excluded from lint on purpose, not a warning
+      run: bunx eslint --max-warnings 0 --no-warn-ignored {staged_files}
     secrets:
       run: bunx standards-check secrets
 

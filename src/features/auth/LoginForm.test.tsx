@@ -18,10 +18,10 @@ describe("LoginForm", () => {
     expect(window.location.pathname).toBe("/login");
   });
 
-  test("success goes to the dashboard; off-site redirects are ignored", async () => {
+  test("success goes to the billing counter; off-site redirects are ignored", async () => {
     renderWithQuery(<LoginForm redirectTo="//evil.example/x" />);
     fill("owner@acme.test", "password-1234");
-    await waitFor(() => expect(window.location.pathname).toBe("/dashboard"));
+    await waitFor(() => expect(window.location.pathname).toBe("/pos"));
     expect(window.location.host).toBe("acme.localhost:3000");
   });
 });

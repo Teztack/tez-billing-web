@@ -1,26 +1,25 @@
 import { describe, expect, test } from "bun:test";
-import { ApiError } from "@/lib/api-client";
-import { getPublicProject, getSite, listPublicProjects } from "@/api/public/projects.api";
+import type { ApiError } from "@/lib/api-client";
+import { getSite } from "@/api/public/site.api";
+import { lookupBarcode, quoteCart } from "@/api/account/billing.api";
 
-const SLUG = "acme";
 const api = { baseUrl: "http://api.test" };
 
 describe("public api", () => {
-  test("lists only public projects, paged", async () => {
-    const result = await listPublicProjects(SLUG, 1, api);
-    expect(result.data.length).toBeGreaterThan(0);
-    expect(result.data.every((p) => p.visibility === "public")).toBe(true);
-    expect(result.page.totalCount).toBe(result.data.length);
-  });
-
-  test("one project, and a 404 as ApiError", async () => {
-    const first = (await listPublicProjects(SLUG, 1, api)).data[0];
-    expect((await getPublicProject(SLUG, first?.id ?? "", api)).name).toBe(first?.name ?? "");
-    expect(await getPublicProject(SLUG, "nope", api).catch((e: unknown) => e)).toBeInstanceOf(ApiError);
-  });
-
-  test("site details for a tenant", async () => {
+  test("site details for a tenant; unknown tenants are a 404", async () => {
     expect((await getSite("acme", api)).name).toBe("Acme Inc");
     expect(await getSite("unknown", api).catch((e: unknown) => (e as ApiError).status)).toBe(404);
+  });
+});
+
+describe("counter api (mock)", () => {
+  test("a barcode scan finds the item; an unknown one is an ApiError 404", async () => {
+    expect((await lookupBarcode("acme", "2000000000015")).styleName).toBe("Cotton Kurta");
+    expect(await lookupBarcode("acme", "0000000000000").catch((e: unknown) => (e as ApiError).status)).toBe(404);
+  });
+
+  test("a quote prices the cart", async () => {
+    const quote = await quoteCart("acme", { lines: [{ variantId: "v-krt-m", qty: 2 }] });
+    expect(quote.totalMinor).toBe(259_800);
   });
 });

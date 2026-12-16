@@ -1,5 +1,6 @@
 import { http, HttpResponse } from "msw";
-import { PASSWORD, PROJECTS, RESET_TOKEN, SITES, USERS } from "./data";
+import { PASSWORD, RESET_TOKEN, SITES, USERS } from "./data";
+import { retailHandlers } from "./retail-handlers";
 
 /*
   The mock API: MSW handlers shared by unit tests (msw/node), `bun run dev:mock`
@@ -18,20 +19,6 @@ const slugOf = (params: Record<string, unknown>) => (typeof params.slug === "str
 const publicHandlers = [
   ...zone("public", "/site").map((p) =>
     http.get(p, ({ params }) => (SITES[slugOf(params)] ? HttpResponse.json({ data: SITES[slugOf(params)] }) : notFound("Tenant"))),
-  ),
-  ...zone("public", "/projects").map((p) =>
-    http.get(p, ({ params }) => {
-      const list = PROJECTS[slugOf(params)];
-      if (!list) return notFound("Tenant");
-      const visible = list.filter((x) => x.visibility === "public");
-      return HttpResponse.json({ data: visible, page: { page: 1, pageSize: 12, totalCount: visible.length, totalPages: 1 } });
-    }),
-  ),
-  ...zone("public", "/projects/:id").map((p) =>
-    http.get(p, ({ params }) => {
-      const project = PROJECTS[slugOf(params)]?.find((x) => x.id === params.id && x.visibility === "public");
-      return project ? HttpResponse.json({ data: project }) : notFound("Project");
-    }),
   ),
   http.get("*/api/resolve-host", ({ request }) =>
     new URL(request.url).searchParams.get("host") === "www.acme.test" ? HttpResponse.json({ data: { slug: "acme" } }) : notFound("Tenant for this host"),
@@ -59,12 +46,6 @@ const authHandlers = [
   // Live updates: one "ready" event, then the stream ends (EventSource reconnects after 3 s, like the real API)
   ...zone("account", "/events").map((p) =>
     http.get(p, () => new HttpResponse("retry: 3000\nevent: ready\ndata: {}\n\n", { headers: { "content-type": "text/event-stream" } })),
-  ),
-  ...zone("account", "/projects").map((p) =>
-    http.get(p, ({ request, params }) => {
-      if (!hasSession(request)) return HttpResponse.json({ error: { code: "unauthorized", message: "Sign in first" } }, { status: 401 });
-      return HttpResponse.json({ data: (PROJECTS[slugOf(params)] ?? []).slice(0, 2).map((x) => ({ ...x, role: "lead" })) });
-    }),
   ),
 ];
 
@@ -125,4 +106,4 @@ const supportHandlers = [
   ),
 ];
 
-export const handlers = [...publicHandlers, ...authHandlers, ...supportHandlers];
+export const handlers = [...publicHandlers, ...authHandlers, ...supportHandlers, ...retailHandlers];

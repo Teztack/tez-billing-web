@@ -1,17 +1,4 @@
-/* Shapes the backend returns (see the API repo's docs/API.md and openapi.snapshot.json). */
-
-export interface Project {
-  id: string;
-  name: string;
-  description: string;
-  visibility: "public" | "private";
-  /** Money in integer minor units (cents) — format with lib/format.ts */
-  budgetMinor: number;
-  currency: string;
-  archived: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+/* Shapes the backend returns (see the API repo's docs/API.md and openapi.snapshot.json). Retail shapes: retail.types.ts. */
 
 export interface PageInfo {
   page: number;

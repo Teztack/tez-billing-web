@@ -1,0 +1,13 @@
+import type { Metadata } from "next";
+import { PosScreen } from "@/features/pos/PosScreen";
+
+export const metadata: Metadata = { title: "Billing", robots: { index: false } };
+
+const DEFAULT_COUNTER = "Counter 1";
+
+/* The billing counter. ?counter=Counter 2 names this screen's counter (one browser tab per counter). */
+export default async function PosPage({ params, searchParams }: { params: Promise<{ tenant: string }>; searchParams: Promise<{ counter?: string }> }) {
+  const { tenant } = await params;
+  const { counter } = await searchParams;
+  return <PosScreen slug={tenant} counter={counter?.trim() || DEFAULT_COUNTER} />;
+}

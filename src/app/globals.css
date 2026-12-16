@@ -1,8 +1,9 @@
 @import "tailwindcss";
 @import "../theme/tokens.css";
 
+/* Always light: black on white, whatever the device's theme */
 html {
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
 body {
@@ -13,6 +14,41 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* Errors have no colour of their own here: weight carries the meaning */
+.text-danger {
+  font-weight: 600;
+}
+
+/*
+  Printing invoices: only the invoice is printed. The screen picks the paper
+  (.paper-thermal = 80 mm roll, .paper-a4).
+*/
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .invoice {
+    border: none !important;
+    padding: 0 !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .paper-thermal .invoice {
+    width: 72mm;
+    font-size: 11px;
+  }
+
+  .paper-a4 .invoice {
+    width: 100%;
+    font-size: 12pt;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -18,10 +18,13 @@ export interface ButtonProps {
   className?: string;
 }
 
+// Black and white only: hover underlines, disabled is a dashed outline (no grey, no opacity)
 const VARIANTS = {
-  primary: "bg-accent text-accent-fg hover:opacity-90",
-  secondary: "border border-line bg-surface text-fg hover:bg-surface-raised",
+  primary: "border border-accent bg-accent text-accent-fg hover:underline underline-offset-4",
+  secondary: "border border-line bg-surface text-fg hover:underline underline-offset-4",
 };
+
+const DISABLED = "disabled:cursor-not-allowed disabled:border-dashed disabled:bg-surface disabled:text-fg disabled:no-underline";
 
 export function Button({ children, type = "button", variant = "primary", isDisabled, onPress, className }: ButtonProps) {
   return (
@@ -30,8 +33,9 @@ export function Button({ children, type = "button", variant = "primary", isDisab
       disabled={isDisabled}
       onClick={onPress}
       className={cn(
-        "inline-flex min-h-11 items-center justify-center rounded-card px-4 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60",
+        "inline-flex min-h-11 items-center justify-center rounded-card px-4 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         VARIANTS[variant],
+        DISABLED,
         className,
       )}
     >

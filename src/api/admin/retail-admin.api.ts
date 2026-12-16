@@ -1,0 +1,42 @@
+import { apiPath, request } from "@/lib/api-client";
+import type { Paged } from "../types";
+import type { AttributeDefinition, Bill, Style, StyleWithVariants, StoreSettings } from "../retail.types";
+
+/* Admin zone — owners / managers: catalog setup, stock in, settings, cancelling bills. */
+
+const send = (method: string, body: unknown) => ({ method, body: JSON.stringify(body) });
+
+export const listAttributes = async (slug: string) => (await request<{ data: AttributeDefinition[] }>(apiPath(slug, "admin", "/catalog/attributes"))).data;
+
+export const installDomain = async (slug: string, domain: string) =>
+  (await request<{ data: { added: number } }>(apiPath(slug, "admin", "/catalog/domains"), send("POST", { domain }))).data;
+
+export const listStyles = (slug: string, page = 1) => request<Paged<Style>>(apiPath(slug, "admin", `/catalog/styles?page=${page}&pageSize=25`));
+
+export const getStyle = async (slug: string, id: string) =>
+  (await request<{ data: StyleWithVariants }>(apiPath(slug, "admin", `/catalog/styles/${encodeURIComponent(id)}`))).data;
+
+export interface NewStyle {
+  code: string;
+  name: string;
+  hsnCode: string;
+  attributes: Record<string, string>;
+  mrpMinor: number;
+  priceMinor: number;
+  costMinor?: number;
+  grid: Record<string, string[]>;
+}
+
+export const createStyle = async (slug: string, style: NewStyle) =>
+  (await request<{ data: StyleWithVariants }>(apiPath(slug, "admin", "/catalog/styles"), send("POST", style))).data;
+
+export const receiveStock = async (
+  slug: string,
+  receipt: { supplier: string; reference?: string; lines: Array<{ variantId: string; qty: number; unitCostMinor?: number }> },
+) => (await request<{ data: { receiptId: string; units: number } }>(apiPath(slug, "admin", "/store/stock/receipts"), send("POST", receipt))).data;
+
+export const updateStoreSettings = async (slug: string, patch: Partial<StoreSettings>) =>
+  (await request<{ data: StoreSettings }>(apiPath(slug, "admin", "/store/settings"), send("PATCH", patch))).data;
+
+export const cancelBill = async (slug: string, id: string, reason: string) =>
+  (await request<{ data: Bill }>(apiPath(slug, "admin", `/bills/${encodeURIComponent(id)}/cancel`), send("POST", { reason }))).data;

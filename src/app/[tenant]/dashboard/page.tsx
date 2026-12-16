@@ -1,10 +1,6 @@
-import type { Metadata } from "next";
-import { MyProjects } from "@/features/dashboard/MyProjects";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "My projects", robots: { index: false } };
-
-/* Signed-in only: the middleware sends signed-out visitors to /login; the API checks again. */
-export default async function DashboardPage({ params }: { params: Promise<{ tenant: string }> }) {
-  const { tenant } = await params;
-  return <MyProjects slug={tenant} />;
+/* Kept for old links and the default after sign-in: the counter is the start screen. */
+export default function DashboardPage() {
+  redirect("/pos");
 }

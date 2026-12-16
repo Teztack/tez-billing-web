@@ -1,0 +1,199 @@
+/* Retail shapes the backend returns (API repo: docs/API.md, openapi.snapshot.json). Money is integer paise. */
+
+export type AttributeValue = string | number | boolean;
+export type Axes = Record<string, AttributeValue>;
+
+export interface AttributeDefinition {
+  id: string;
+  key: string;
+  label: string;
+  type: "text" | "number" | "enum" | "boolean";
+  level: "style" | "variant";
+  isAxis: boolean;
+  isRequired: boolean;
+  options: string[];
+  domain: string;
+  sortOrder: number;
+}
+
+export interface Variant {
+  id: string;
+  styleId: string;
+  sku: string;
+  barcode: string;
+  axes: Axes;
+  mrpMinor: number;
+  priceMinor: number;
+  costMinor?: number;
+}
+
+export interface Style {
+  id: string;
+  code: string;
+  name: string;
+  hsnCode: string;
+  attributes: Axes;
+  mrpMinor: number;
+  priceMinor: number;
+  costMinor?: number;
+  currency: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type StyleWithVariants = Style & { variants: Variant[] };
+
+/** A counter search hit: the variant with the style fields a bill line needs. */
+export interface LookupItem extends Variant {
+  styleCode: string;
+  styleName: string;
+  hsnCode: string;
+  attributes: Axes;
+  currency: string;
+}
+
+export interface Discount {
+  kind: "percent" | "flat";
+  /** percent: basis points (1000 = 10%); flat: paise. */
+  value: number;
+}
+
+export interface CartLine {
+  variantId: string;
+  qty: number;
+  discount?: Discount;
+}
+
+export interface QuoteLine {
+  variantId: string;
+  sku: string;
+  description: string;
+  hsnCode: string;
+  qty: number;
+  mrpMinor: number;
+  unitPriceMinor: number;
+  onHand: number;
+  isShort: boolean;
+  grossMinor: number;
+  netMinor: number;
+  lineDiscountMinor: number;
+  billDiscountMinor: number;
+  taxableMinor: number;
+  rateBp: number;
+  cgstMinor: number;
+  sgstMinor: number;
+  igstMinor: number;
+  totalMinor: number;
+}
+
+export interface Totals {
+  grossMinor: number;
+  discountMinor: number;
+  taxableMinor: number;
+  cgstMinor: number;
+  sgstMinor: number;
+  igstMinor: number;
+  roundOffMinor: number;
+  totalMinor: number;
+}
+
+export interface Quote extends Totals {
+  lines: QuoteLine[];
+  discountBp: number;
+  needsApproval: boolean;
+  pricingMode: string;
+}
+
+export type PaymentMode = "cash" | "upi" | "card" | "wallet" | "credit";
+
+export interface Payment {
+  mode: PaymentMode;
+  amountMinor: number;
+  reference?: string;
+}
+
+export interface Customer {
+  id: string;
+  phone: string;
+  name: string;
+  email: string | null;
+  gstin: string | null;
+  stateCode: string | null;
+  creditDueMinor: number;
+}
+
+export interface BillLine {
+  position: number;
+  variantId: string;
+  sku: string;
+  description: string;
+  hsnCode: string;
+  axes: Axes;
+  qty: number;
+  mrpMinor: number;
+  unitPriceMinor: number;
+  discountKind: string | null;
+  discountValue: number | null;
+  lineDiscountMinor: number;
+  billDiscountMinor: number;
+  taxableMinor: number;
+  rateBp: number;
+  cgstMinor: number;
+  sgstMinor: number;
+  igstMinor: number;
+  totalMinor: number;
+}
+
+export interface BillSummary extends Totals {
+  id: string;
+  status: "held" | "final" | "cancelled";
+  invoiceNumber: string | null;
+  counter: string;
+  customerId: string | null;
+  cashierUserId: string;
+  approvedByUserId: string | null;
+  placeOfSupply: string;
+  billDiscountKind: "percent" | "flat" | null;
+  billDiscountValue: number | null;
+  paidMinor: number;
+  creditMinor: number;
+  currency: string;
+  notes: string;
+  cancelReason: string | null;
+  createdAt: string;
+  finalizedAt: string | null;
+  cancelledAt: string | null;
+}
+
+export interface Bill extends BillSummary {
+  lines: BillLine[];
+  payments: Array<{ mode: PaymentMode; amountMinor: number; reference: string }>;
+  customer: Customer | null;
+}
+
+export interface StoreSettings {
+  legalName: string;
+  gstin: string | null;
+  stateCode: string;
+  address: string;
+  phone: string;
+  pricingMode: "inclusive" | "exclusive";
+  invoicePrefix: string;
+  cashierMaxDiscountBp: number;
+  managerMaxDiscountBp: number;
+  allowNegativeStock: boolean;
+}
+
+export interface BillInput {
+  action: "hold" | "finalize";
+  lines: CartLine[];
+  billDiscount?: Discount;
+  placeOfSupply?: string;
+  heldBillId?: string;
+  customer?: { phone: string; name?: string; gstin?: string; stateCode?: string };
+  counter?: string;
+  notes?: string;
+  payments?: Payment[];
+  /** A manager's PIN when the discount is over the cashier's limit. */
+  approval?: { pin: string };
+}
