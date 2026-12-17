@@ -1,0 +1,115 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { Button, Card, ErrorState, PageHeader, TextArea, TextInput } from "@/components/ui";
+import { useCreateSupplier } from "@/hooks/use-purchases";
+import { ApiError } from "@/lib/api-client";
+import { parseRupees } from "@/lib/retail";
+
+/*
+  Add a supplier: name, contact, GSTIN (its first two digits give the state, which decides CGST+SGST or IGST
+  on their bills) and what you already owe them today (the opening balance).
+*/
+
+const GSTIN = /^[0-9]{2}[A-Z0-9]{13}$/;
+const STATE = /^[0-9]{2}$/;
+
+interface Fields {
+  name: string;
+  contactName: string;
+  phone: string;
+  gstin: string;
+  stateCode: string;
+  address: string;
+  opening: string;
+}
+
+const EMPTY: Fields = { name: "", contactName: "", phone: "", gstin: "", stateCode: "", address: "", opening: "" };
+
+function problems(f: Fields): Partial<Record<keyof Fields, string>> {
+  const gstin = f.gstin.trim().toUpperCase();
+  const opening = f.opening.trim() ? parseRupees(f.opening) : 0;
+  return {
+    ...(gstin && !GSTIN.test(gstin) ? { gstin: "15 characters, e.g. 33AAACA1234A1Z5" } : {}),
+    ...(f.stateCode.trim() && !STATE.test(f.stateCode.trim()) ? { stateCode: "Two digits, e.g. 33 for Tamil Nadu" } : {}),
+    ...(opening === null ? { opening: "Type an amount in rupees, e.g. 25000" } : {}),
+  };
+}
+
+function toInput(f: Fields) {
+  const gstin = f.gstin.trim().toUpperCase();
+  return {
+    name: f.name.trim(),
+    contactName: f.contactName.trim() || undefined,
+    phone: f.phone.trim() || undefined,
+    gstin: gstin || undefined,
+    stateCode: f.stateCode.trim() || (gstin ? gstin.slice(0, 2) : undefined),
+    address: f.address.trim() || undefined,
+    openingBalanceMinor: f.opening.trim() ? (parseRupees(f.opening) ?? 0) : undefined,
+  };
+}
+
+export function SupplierForm({ slug }: { slug: string }) {
+  const router = useRouter();
+  const create = useCreateSupplier(slug);
+  const [fields, setFields] = useState<Fields>(EMPTY);
+  const [isTouched, setIsTouched] = useState(false);
+  const set = (key: keyof Fields) => (value: string) => setFields((f) => ({ ...f, [key]: value }));
+  const found = problems(fields);
+  const shown = isTouched ? found : {};
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setIsTouched(true);
+    if (!fields.name.trim() || Object.keys(found).length > 0) return;
+    create.mutate(toInput(fields), { onSuccess: (supplier) => router.push(`/suppliers/${supplier.id}`) });
+  }
+
+  const error = create.error instanceof ApiError ? create.error : null;
+  return (
+    <div>
+      <PageHeader title="Add a supplier" back={{ href: "/suppliers", label: "Suppliers" }} />
+      <Card as="section" className="max-w-2xl">
+        <form onSubmit={onSubmit} className="flex flex-col gap-5" aria-label="Add a supplier" noValidate>
+          <TextInput
+            label="Name"
+            value={fields.name}
+            onChange={set("name")}
+            isRequired
+            placeholder="e.g. Tiruppur Knits"
+            error={isTouched && !fields.name.trim() ? "Give the supplier a name" : undefined}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextInput label="Contact person (optional)" value={fields.contactName} onChange={set("contactName")} />
+            <TextInput label="Phone (optional)" type="tel" inputMode="tel" value={fields.phone} onChange={set("phone")} />
+            <TextInput label="GSTIN (optional)" value={fields.gstin} onChange={set("gstin")} error={shown.gstin} placeholder="33AAACA1234A1Z5" />
+            <TextInput
+              label="State code (optional)"
+              inputMode="numeric"
+              value={fields.stateCode}
+              onChange={set("stateCode")}
+              error={shown.stateCode}
+              hint="Taken from the GSTIN when left empty"
+            />
+          </div>
+          <TextArea label="Address (optional)" value={fields.address} onChange={set("address")} rows={2} />
+          <TextInput
+            label="Opening balance (₹, optional)"
+            inputMode="decimal"
+            value={fields.opening}
+            onChange={set("opening")}
+            error={shown.opening}
+            hint="What you already owe this supplier today"
+          />
+          {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
+          <div>
+            <Button type="submit" isLoading={create.isPending}>
+              {create.isPending ? "Saving…" : "Save supplier"}
+            </Button>
+          </div>
+        </form>
+      </Card>
+    </div>
+  );
+}

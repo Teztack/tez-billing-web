@@ -18,7 +18,7 @@ import { CartTable } from "./CartTable";
 import { CustomerPanel, gstinError } from "./CustomerPanel";
 import { DuplicateNotice, useDuplicate } from "./DuplicateNotice";
 import { HeldBills } from "./HeldBills";
-import { ItemSearch } from "./ItemSearch";
+import { ItemSearch } from "@/features/shared/ItemSearch";
 import { PaymentPanel } from "./PaymentPanel";
 import { SaleDetails } from "./SaleDetails";
 import { usePaymentEntry, type PaymentEntry } from "./use-payment-entry";
