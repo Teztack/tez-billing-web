@@ -46,7 +46,7 @@ test("a customer exchanges a kurta: return to a credit note, then use it at bill
   await find.press("Enter");
   await page.getByLabel(/Pieces of Cotton Kurta/).selectOption("1");
   await page.getByText("Credit note (exchange)").click();
-  await expect(page.getByText("₹1,299.00")).toBeVisible();
+  await expect(page.getByText(/To give back/)).toContainText("₹1,299.00");
   await page.getByRole("button", { name: "Record return" }).click();
   await expect(page.getByRole("article", { name: /Credit note CN\// })).toContainText("CREDIT NOTE");
   await page.getByRole("link", { name: "Use for exchange" }).click();
