@@ -10,6 +10,8 @@ test-results/
 .lighthouseci/
 .stryker-tmp/
 reports/
+# …but not source folders that happen to be called "reports" (the Reports feature)
+!src/**/reports/
 *.tsbuildinfo
 *.log
 .DS_Store
