@@ -21,16 +21,14 @@ export interface TableColumn {
 export function Table({ caption, columns, isBare, children }: { caption: string; columns: TableColumn[]; isBare?: boolean; children: ReactNode }) {
   return (
     <div className={cx("overflow-x-auto", !isBare && "rounded-card border border-line bg-surface-raised shadow-card")}>
-      <table className="w-full text-sm">
+      <table
+        className={cx("w-full text-sm", isBare ? "[&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0" : "[&_tr>*:first-child]:pl-5 [&_tr>*:last-child]:pr-5")}
+      >
         <caption className="sr-only">{caption}</caption>
         <thead className={cx("text-left text-xs text-subtle", !isBare && "bg-surface-sunken")}>
           <tr className="border-b border-line">
             {columns.map((c) => (
-              <th
-                key={c.label}
-                scope="col"
-                className={cx("px-4 py-2.5 font-medium whitespace-nowrap first:pl-5 last:pr-5", c.isNumeric && "text-right", isBare && "first:pl-0 last:pr-0")}
-              >
+              <th key={c.label} scope="col" className={cx("px-4 py-2.5 font-medium whitespace-nowrap", c.isNumeric && "text-right")}>
                 {c.isLabelHidden ? <span className="sr-only">{c.label}</span> : c.label}
               </th>
             ))}
@@ -47,7 +45,5 @@ export function TableRow({ children }: { children: ReactNode }) {
 }
 
 export function TableCell({ children, isNumeric, isMuted, className }: { children: ReactNode; isNumeric?: boolean; isMuted?: boolean; className?: string }) {
-  return (
-    <td className={cx("px-4 py-3 first:pl-5 last:pr-5", isNumeric && "text-right tabular-nums", isMuted ? "text-muted" : "text-fg", className)}>{children}</td>
-  );
+  return <td className={cx("px-4 py-3", isNumeric && "text-right tabular-nums", isMuted ? "text-muted" : "text-fg", className)}>{children}</td>;
 }

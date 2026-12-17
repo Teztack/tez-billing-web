@@ -111,11 +111,11 @@ export function CartTable({ items, priced, dispatch }: { items: CartItem[]; pric
       <caption className="sr-only">Items on this bill</caption>
       <thead>
         <tr className="border-b border-line text-left text-xs text-subtle">
-          <th className="py-2 font-medium">Item</th>
-          <th className="py-2 text-right font-medium">Price</th>
-          <th className="py-2 font-medium">Qty</th>
-          <th className="py-2 font-medium">Disc.</th>
-          <th className="py-2 text-right font-medium">Amount</th>
+          <th className="py-2 pr-3 font-medium">Item</th>
+          <th className="py-2 pr-3 text-right font-medium">Price</th>
+          <th className="py-2 pr-3 font-medium">Qty</th>
+          <th className="py-2 pr-3 font-medium">Disc.</th>
+          <th className="py-2 pr-3 text-right font-medium">Amount</th>
           <th className="py-2">
             <span className="sr-only">Remove</span>
           </th>

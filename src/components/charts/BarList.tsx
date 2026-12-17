@@ -27,8 +27,8 @@ export function BarList({ rows, caption, className }: { rows: BarListRow[]; capt
             <th scope="row" className="w-2/5 py-1.5 pr-3 text-left font-normal text-fg">
               <span className="line-clamp-1">{r.label}</span>
             </th>
-            <td className="py-1.5">
-              <div className="flex items-center gap-2">
+            <td className="w-full py-1.5">
+              <div className="flex w-full items-center gap-2">
                 <span
                   aria-hidden="true"
                   className="h-2.5 min-w-1 rounded-r-sm bg-primary group-hover:opacity-80"

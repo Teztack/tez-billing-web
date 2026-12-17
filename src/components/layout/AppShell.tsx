@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Icon } from "@/assets/icons";
+import { cx } from "@/components/ui";
 import { NavLink } from "./NavLink";
 import { StoreMark } from "./StoreMark";
 
@@ -26,11 +27,11 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-function NavItems({ items }: { items: NavItem[] }) {
+function NavItems({ items, className }: { items: NavItem[]; className?: string }) {
   return (
     <>
       {items.map(({ href, label, icon: IconComponent }) => (
-        <li key={href} className="shrink-0">
+        <li key={href} className={cx("shrink-0", className)}>
           <NavLink href={href} look="side">
             <IconComponent aria-hidden className="size-4" />
             <span>{label}</span>
@@ -62,11 +63,12 @@ export function AppShell({ siteName, nav, secondaryNav, user, productLine, child
       >
         Skip to content
       </a>
-      <aside className="no-print sticky top-0 z-40 flex flex-col gap-4 border-b border-line bg-surface p-3 md:h-dvh md:w-64 md:shrink-0 md:gap-6 md:border-r md:border-b-0 md:p-4">
+      <aside className="no-print z-40 flex flex-col gap-4 md:sticky md:top-0 border-b border-line bg-surface p-3 md:h-dvh md:w-64 md:shrink-0 md:gap-6 md:border-r md:border-b-0 md:p-4">
         <Brand siteName={siteName} productLine={productLine} />
         <nav aria-label="Main" className="-mx-1 overflow-x-auto px-1 md:mx-0 md:flex-1 md:overflow-visible md:px-0">
           <ul className="flex gap-1 md:flex-col">
             <NavItems items={nav} />
+            <NavItems items={secondaryNav} className="md:hidden" />
           </ul>
         </nav>
         <nav aria-label="More" className="hidden md:block">
@@ -74,7 +76,7 @@ export function AppShell({ siteName, nav, secondaryNav, user, productLine, child
             <NavItems items={secondaryNav} />
           </ul>
         </nav>
-        {user ? <div className="hidden md:block">{user}</div> : null}
+        {user ? <div>{user}</div> : null}
       </aside>
       <main id="main" className="min-w-0 flex-1">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">{children}</div>

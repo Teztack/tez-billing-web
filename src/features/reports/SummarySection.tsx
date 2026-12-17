@@ -20,7 +20,7 @@ export function SummaryTiles({ slug, range }: { slug: string; range: Range }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <StatTile
-        className="sm:col-span-2 lg:col-span-1"
+        className="sm:col-span-2 lg:col-span-1 lg:row-span-2"
         isHero
         icon={ReportsIcon}
         label="Net sales"

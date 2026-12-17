@@ -26,6 +26,6 @@ test("@a11y the billing counter has no serious accessibility problems", async ({
   await page.getByLabel("Email").fill("owner@acme.test");
   await page.getByLabel("Password").fill("password-1234");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("heading", { level: 1, name: /Billing/ }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "New bill" }).waitFor();
   await expectAccessible(page);
 });

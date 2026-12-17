@@ -43,9 +43,13 @@ test("a customer exchanges a kurta: return to a credit note, then use it at bill
   await expect(page.getByRole("heading", { level: 1, name: "Returns and exchanges" })).toBeVisible();
   const find = page.getByLabel("Invoice number or customer phone");
   await find.fill("ACM/26-27/000099");
-  await find.press("Enter");
+  // An Enter pressed before the page is interactive is lost: press again until the bill opens (searching is idempotent)
+  await expect(async () => {
+    await find.press("Enter");
+    await expect(page.getByLabel(/Pieces of Cotton Kurta/)).toBeVisible({ timeout: 2000 });
+  }).toPass();
   await page.getByLabel(/Pieces of Cotton Kurta/).selectOption("1");
-  await page.getByText("Credit note (exchange)").click();
+  await page.getByRole("group", { name: "Give back as" }).getByText("Credit note (exchange)").click();
   await expect(page.getByText(/To give back/)).toContainText("₹1,299.00");
   await page.getByRole("button", { name: "Record return" }).click();
   await expect(page.getByRole("article", { name: /Credit note CN\// })).toContainText("CREDIT NOTE");

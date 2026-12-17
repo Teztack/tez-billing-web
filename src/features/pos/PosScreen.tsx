@@ -194,7 +194,7 @@ export function PosScreen({ slug, counter, creditNote }: { slug: string; counter
       <PageHeader
         id="pos-heading"
         title="New bill"
-        description={`Counter ${counter} · scan items, take payment and print the GST invoice.`}
+        description={`${counter} · scan items, take payment and print the GST invoice.`}
         actions={
           <PosActions
             isSaving={save.isPending}
