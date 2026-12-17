@@ -4,9 +4,12 @@
 # with "Contents: read and write". Without it the job warns and skips.
 name: Link the parent repo
 
+# Paused while pushes are manual (2026-12-17): runs only when started by hand.
+# To turn auto-linking back on, put the push trigger back:
+#   push:
+#     branches: [main]
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions: {}
 
