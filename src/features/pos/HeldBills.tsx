@@ -57,10 +57,10 @@ export function HeldBills({ slug, onResume }: { slug: string; onResume: (state: 
     <Card as="section" title={`Held bills (${held.length})`} description="Parked at any counter: resume to finish, or discard.">
       <ul className="flex flex-col divide-y divide-line">
         {held.map((b) => (
-          <li key={b.id} className="flex items-center justify-between gap-2 py-2 text-sm first:pt-0 last:pb-0">
-            <span className="flex items-center gap-2 text-fg [&_svg]:size-4">
-              <HoldIcon aria-hidden="true" className="text-muted" />
-              {b.counter} · <span className="font-medium">{formatInr(b.totalMinor)}</span>
+          <li key={b.id} className="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
+            <span className="flex min-w-0 items-center gap-2 text-fg">
+              <HoldIcon aria-hidden className="size-4 text-subtle" />
+              <span className="truncate">{b.counter}</span> · <span className="font-medium tabular-nums">{formatInr(b.totalMinor)}</span>
             </span>
             <span className="flex gap-2">
               <Button variant="secondary" size="sm" onPress={() => void resume(b.id)}>

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { Range } from "@/api/admin/reports.api";
 import { BarChart } from "@/components/charts/BarChart";
-import { Card, StatTile } from "@/components/ui";
+import { BillsIcon, ReportsIcon, ReturnsIcon, StockIcon, WalletIcon } from "@/assets/icons";
+import { Button, Card, Skeleton, StatTile, Table, TableCell, TableRow } from "@/components/ui";
 import { useSalesByDay, useSummary } from "@/hooks/use-reports";
 import { formatInr, formatInrCompact } from "@/lib/retail";
 
@@ -15,49 +16,43 @@ const marginText = (margin: number, taxable: number) => (taxable > 0 ? `${((marg
 
 export function SummaryTiles({ slug, range }: { slug: string; range: Range }) {
   const { data: s } = useSummary(slug, range);
-  if (!s) return <div aria-hidden="true" className="h-28 rounded-card border border-line bg-surface" />;
+  if (!s) return <Skeleton className="h-28 rounded-card" />;
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <StatTile
-        className="sm:col-span-2"
+        className="sm:col-span-2 lg:col-span-1"
         isHero
+        icon={ReportsIcon}
         label="Net sales"
         value={formatInr(s.netSalesMinor)}
         detail={`${formatInr(s.totalMinor)} sold − ${formatInr(s.returnsMinor)} returned`}
       />
-      <StatTile label="Bills" value={String(s.bills)} detail={`Average ${formatInr(s.averageBillMinor)}`} />
-      <StatTile label="Pieces sold" value={String(s.piecesSold)} detail={`Discounts ${formatInr(s.discountMinor)}`} />
-      <StatTile label="Margin" value={formatInr(s.marginMinor)} detail={marginText(s.marginMinor, s.taxableMinor)} />
-      <StatTile label="Returns" value={String(s.returns)} detail={`GST collected ${formatInr(s.taxMinor)}`} />
-    </dl>
+      <StatTile icon={BillsIcon} label="Bills" value={String(s.bills)} detail={`Average ${formatInr(s.averageBillMinor)}`} />
+      <StatTile icon={StockIcon} label="Pieces sold" value={String(s.piecesSold)} detail={`Discounts ${formatInr(s.discountMinor)}`} />
+      <StatTile icon={WalletIcon} label="Margin" value={formatInr(s.marginMinor)} detail={marginText(s.marginMinor, s.taxableMinor)} />
+      <StatTile icon={ReturnsIcon} label="Returns" value={String(s.returns)} detail={`GST collected ${formatInr(s.taxMinor)}`} />
+    </div>
   );
 }
+
+const DAY_COLUMNS = [{ label: "Day" }, { label: "Bills", isNumeric: true }, { label: "Sales", isNumeric: true }, { label: "Returns", isNumeric: true }];
 
 const dayLabel = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 
 function DayTable({ rows }: { rows: Array<{ date: string; bills: number; totalMinor: number; returnsMinor: number }> }) {
   return (
-    <table className="mt-3 w-full text-sm">
-      <caption className="sr-only">Sales by day</caption>
-      <thead>
-        <tr className="border-b border-line text-left text-xs text-muted">
-          <th className="py-1.5 font-medium">Day</th>
-          <th className="py-1.5 text-right font-medium">Bills</th>
-          <th className="py-1.5 text-right font-medium">Sales</th>
-          <th className="py-1.5 text-right font-medium">Returns</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.date} className="border-b border-line last:border-b-0">
-            <td className="py-1.5 text-fg">{dayLabel(r.date)}</td>
-            <td className="py-1.5 text-right tabular-nums text-fg">{r.bills}</td>
-            <td className="py-1.5 text-right tabular-nums text-fg">{formatInr(r.totalMinor)}</td>
-            <td className="py-1.5 text-right tabular-nums text-muted">{formatInr(r.returnsMinor)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <Table caption="Sales by day" columns={DAY_COLUMNS} isBare>
+      {rows.map((r) => (
+        <TableRow key={r.date}>
+          <TableCell>{dayLabel(r.date)}</TableCell>
+          <TableCell isNumeric>{r.bills}</TableCell>
+          <TableCell isNumeric>{formatInr(r.totalMinor)}</TableCell>
+          <TableCell isNumeric isMuted>
+            {formatInr(r.returnsMinor)}
+          </TableCell>
+        </TableRow>
+      ))}
+    </Table>
   );
 }
 
@@ -66,14 +61,14 @@ export function SalesTrend({ slug, range }: { slug: string; range: Range }) {
   const [isTable, setIsTable] = useState(false);
   const rows = data ?? [];
   const toggle = (
-    <button type="button" onClick={() => setIsTable((v) => !v)} className="text-xs text-muted underline-offset-4 hover:text-fg hover:underline">
+    <Button variant="ghost" size="sm" onPress={() => setIsTable((v) => !v)}>
       {isTable ? "Show as chart" : "Show as table"}
-    </button>
+    </Button>
   );
   return (
     <Card as="section" title="Sales by day" description="Saved bills, after discounts, including GST." actions={toggle}>
       {rows.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted">No sales in this period.</p>
+        <p className="py-10 text-center text-sm text-muted">No sales in this period. Pick a longer period above.</p>
       ) : isTable ? (
         <DayTable rows={rows} />
       ) : (

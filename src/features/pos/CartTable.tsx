@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import type { QuoteLine } from "@/api/retail.types";
-import { axesText, formatInr, formatRate, parsePercent, percentText } from "@/lib/retail";
+import { axesText, formatInr, formatPercent, parsePercent, percentText } from "@/lib/retail";
 import { AlertIcon, DeleteIcon, MinusIcon, PlusIcon } from "@/assets/icons";
+import { cx, inputClass } from "@/components/ui";
 import type { CartAction, CartItem } from "./cart-state";
 
-const STEP_BUTTON = "flex size-8 items-center justify-center text-fg hover:bg-surface-raised [&_svg]:size-3.5";
+const STEP_BUTTON = "grid size-9 place-items-center rounded-control text-fg transition-colors hover:bg-surface-sunken [&_svg]:size-4";
 
 /*
   The bill lines: quantity −/+, a % discount per line, the priced total from the
@@ -35,9 +36,9 @@ function DiscountCell({ line, dispatch }: Omit<RowProps, "priced">) {
         onChange={(e) => commit(e.target.value)}
         inputMode="decimal"
         placeholder="0"
-        className="w-14 rounded-lg border border-line bg-surface px-2 py-1 text-right text-sm text-fg shadow-sm"
+        className={cx(inputClass, "min-h-9 w-16 px-2 text-right tabular-nums")}
       />
-      <span aria-hidden="true" className="text-muted">
+      <span aria-hidden className="text-muted">
         %
       </span>
     </label>
@@ -51,28 +52,28 @@ function CartRow({ line, priced, dispatch }: RowProps) {
     <tr className="border-b border-line align-top">
       <td className="py-2 pr-2">
         <span className="font-medium text-fg">{line.item.styleName}</span> <span className="text-muted">{axesText(line.item.axes)}</span>
-        <span className="block text-xs text-muted">
+        <span className="block text-xs text-subtle">
           {line.item.sku} · HSN {line.item.hsnCode}
-          {priced ? ` · GST ${formatRate(priced.rateBp)}` : ""}
+          {priced ? ` · GST ${formatPercent(priced.rateBp)}` : ""}
         </span>
         {priced?.isShort ? (
-          <span className="mt-1 inline-flex items-center gap-1 text-xs text-danger [&_svg]:size-3">
-            <AlertIcon aria-hidden="true" /> Only {priced.onHand} in stock: sale allowed, check the shelf
+          <span className="mt-1 inline-flex items-center gap-1 text-xs text-warning">
+            <AlertIcon aria-hidden className="size-3.5" /> Only {priced.onHand} in stock: sale allowed, check the shelf
           </span>
         ) : null}
       </td>
-      <td className="py-2 pr-2 text-right text-fg">{formatInr(line.item.priceMinor)}</td>
+      <td className="py-2 pr-2 text-right text-fg tabular-nums">{formatInr(line.item.priceMinor)}</td>
       <td className="py-2 pr-2">
-        <div className="inline-flex items-center rounded-lg border border-line">
+        <div className="inline-flex items-center rounded-control border border-line-strong">
           <button
             type="button"
             aria-label={`One less ${name}`}
             onClick={() => dispatch({ type: "setQty", variantId: id, qty: line.qty - 1 })}
             className={STEP_BUTTON}
           >
-            <MinusIcon aria-hidden="true" />
+            <MinusIcon aria-hidden />
           </button>
-          <span aria-label={`Quantity of ${name}`} className="w-8 text-center text-sm font-medium text-fg">
+          <span aria-label={`Quantity of ${name}`} className="w-8 text-center text-sm font-medium text-fg tabular-nums">
             {line.qty}
           </span>
           <button
@@ -81,22 +82,22 @@ function CartRow({ line, priced, dispatch }: RowProps) {
             onClick={() => dispatch({ type: "setQty", variantId: id, qty: line.qty + 1 })}
             className={STEP_BUTTON}
           >
-            <PlusIcon aria-hidden="true" />
+            <PlusIcon aria-hidden />
           </button>
         </div>
       </td>
       <td className="py-2 pr-2">
         <DiscountCell line={line} dispatch={dispatch} />
       </td>
-      <td className="py-2 pr-2 text-right font-medium text-fg">{priced ? formatInr(priced.totalMinor) : "…"}</td>
+      <td className="py-2 pr-2 text-right font-medium text-fg tabular-nums">{priced ? formatInr(priced.totalMinor) : "…"}</td>
       <td className="py-2">
         <button
           type="button"
           aria-label={`Remove ${name}`}
           onClick={() => dispatch({ type: "remove", variantId: id })}
-          className={`${STEP_BUTTON} rounded-lg text-muted hover:text-fg`}
+          className={`${STEP_BUTTON} rounded-control text-muted hover:text-fg`}
         >
-          <DeleteIcon aria-hidden="true" />
+          <DeleteIcon aria-hidden />
         </button>
       </td>
     </tr>
@@ -109,7 +110,7 @@ export function CartTable({ items, priced, dispatch }: { items: CartItem[]; pric
     <table className="w-full text-sm">
       <caption className="sr-only">Items on this bill</caption>
       <thead>
-        <tr className="border-b border-line text-left text-xs text-muted">
+        <tr className="border-b border-line text-left text-xs text-subtle">
           <th className="py-2 font-medium">Item</th>
           <th className="py-2 text-right font-medium">Price</th>
           <th className="py-2 font-medium">Qty</th>

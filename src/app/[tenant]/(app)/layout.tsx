@@ -9,16 +9,16 @@ import { UserMenu } from "@/features/shell/UserMenu";
 const REVALIDATE_S = 60;
 
 const NAV: NavItem[] = [
-  { href: "/pos", label: "Billing", icon: <BillingIcon /> },
-  { href: "/bills", label: "Bills", icon: <BillsIcon /> },
-  { href: "/returns", label: "Returns", icon: <ReturnsIcon /> },
-  { href: "/catalog", label: "Catalog", icon: <CatalogIcon /> },
-  { href: "/reports", label: "Reports", icon: <ReportsIcon /> },
+  { href: "/pos", label: "Billing", icon: BillingIcon },
+  { href: "/bills", label: "Bills", icon: BillsIcon },
+  { href: "/returns", label: "Returns", icon: ReturnsIcon },
+  { href: "/catalog", label: "Catalog", icon: CatalogIcon },
+  { href: "/reports", label: "Reports", icon: ReportsIcon },
 ];
 
 const SECONDARY_NAV: NavItem[] = [
-  { href: "/support", label: "Help and support", icon: <HelpIcon /> },
-  { href: "/settings", label: "Settings", icon: <SettingsIcon /> },
+  { href: "/support", label: "Help and support", icon: HelpIcon },
+  { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
 /* Staff screens: the sidebar frame (signed-in only — the middleware sends visitors to /login). */

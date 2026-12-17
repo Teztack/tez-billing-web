@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { AttributeDefinition } from "@/api/retail.types";
+import { Card, cx, inputClass } from "@/components/ui";
 
 /*
   The variant grid: for each axis (size, color, fit…) pick values. Enum axes are
@@ -16,7 +17,7 @@ function ChipAxis({ axis, chosen, onChange }: { axis: AttributeDefinition; chose
     onChange(chosen.includes(value) ? chosen.filter((v) => v !== value) : axis.options.filter((o) => o === value || chosen.includes(o)));
   return (
     <fieldset>
-      <legend className="mb-1 text-sm font-medium text-fg">{axis.label}</legend>
+      <legend className="mb-2 text-sm font-medium text-fg">{axis.label}</legend>
       <div className="flex flex-wrap gap-2">
         {axis.options.map((option) => {
           const isOn = chosen.includes(option);
@@ -26,10 +27,10 @@ function ChipAxis({ axis, chosen, onChange }: { axis: AttributeDefinition; chose
               type="button"
               aria-pressed={isOn}
               onClick={() => toggle(option)}
-              className={[
-                "min-h-8 rounded-full border px-3 text-sm shadow-sm",
-                isOn ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-surface-raised",
-              ].join(" ")}
+              className={cx(
+                "min-h-9 min-w-11 rounded-control border px-3 text-sm font-medium transition-colors",
+                isOn ? "border-primary bg-primary text-primary-fg" : "border-line-strong bg-surface-raised text-fg hover:bg-surface-sunken",
+              )}
             >
               {option}
             </button>
@@ -43,7 +44,7 @@ function ChipAxis({ axis, chosen, onChange }: { axis: AttributeDefinition; chose
 function TextAxis({ axis, onChange }: { axis: AttributeDefinition; onChange: (values: string[]) => void }) {
   const [text, setText] = useState("");
   return (
-    <label className="flex flex-col gap-1">
+    <label className="flex flex-col gap-1.5">
       <span className="text-sm font-medium text-fg">{axis.label} (comma-separated)</span>
       <input
         value={text}
@@ -59,7 +60,7 @@ function TextAxis({ axis, onChange }: { axis: AttributeDefinition; onChange: (va
           ]);
         }}
         placeholder="Navy, White, Maroon"
-        className="min-h-11 rounded-card border border-line bg-surface px-3 text-fg"
+        className={inputClass}
       />
     </label>
   );
@@ -73,20 +74,20 @@ export const variantCount = (grid: Grid): number => {
 export function GridPicker({ axes, grid, onChange }: { axes: AttributeDefinition[]; grid: Grid; onChange: (grid: Grid) => void }) {
   const set = (key: string, values: string[]) => onChange({ ...grid, [key]: values });
   return (
-    <section aria-labelledby="grid-heading" className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 shadow-sm">
-      <div>
-        <h2 id="grid-heading" className="text-sm font-semibold text-fg">
-          Sizes and colours · {variantCount(grid)} variants
-        </h2>
-        <p className="mt-0.5 text-xs text-muted">Every combination becomes a variant with its own SKU and barcode.</p>
+    <Card
+      as="section"
+      title={`Sizes and colours · ${variantCount(grid)} variants`}
+      description="Every combination becomes a variant with its own SKU and barcode."
+    >
+      <div className="flex flex-col gap-5">
+        {axes.map((axis) =>
+          axis.type === "enum" ? (
+            <ChipAxis key={axis.key} axis={axis} chosen={grid[axis.key] ?? []} onChange={(v) => set(axis.key, v)} />
+          ) : (
+            <TextAxis key={axis.key} axis={axis} onChange={(v) => set(axis.key, v)} />
+          ),
+        )}
       </div>
-      {axes.map((axis) =>
-        axis.type === "enum" ? (
-          <ChipAxis key={axis.key} axis={axis} chosen={grid[axis.key] ?? []} onChange={(v) => set(axis.key, v)} />
-        ) : (
-          <TextAxis key={axis.key} axis={axis} onChange={(v) => set(axis.key, v)} />
-        ),
-      )}
-    </section>
+    </Card>
   );
 }

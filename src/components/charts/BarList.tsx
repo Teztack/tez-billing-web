@@ -31,7 +31,7 @@ export function BarList({ rows, caption, className }: { rows: BarListRow[]; capt
               <div className="flex items-center gap-2">
                 <span
                   aria-hidden="true"
-                  className="h-2.5 min-w-1 rounded-r-sm bg-accent group-hover:opacity-80"
+                  className="h-2.5 min-w-1 rounded-r-sm bg-primary group-hover:opacity-80"
                   style={{ width: `${Math.max(1, (r.value / max) * 100)}%` }}
                 />
               </div>

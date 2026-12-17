@@ -69,25 +69,25 @@ export function ItemSearch({ slug, onAdd }: { slug: string; onAdd: (item: Lookup
         onChange={setText}
         onKeyDown={onKeyDown}
         type="search"
-        icon={<BarcodeIcon />}
+        icon={BarcodeIcon}
         isLabelHidden
         placeholder="Scan a barcode, or type name / style code / SKU and press Enter"
         error={message}
       />
       {results.length > 0 ? (
-        <ul aria-label="Search results" className="max-h-72 overflow-auto rounded-lg border border-line bg-surface shadow-sm">
+        <ul aria-label="Search results" className="max-h-72 overflow-auto rounded-control border border-line bg-surface-raised shadow-pop">
           {results.map((r) => (
             <li key={r.id} className="border-b border-line last:border-b-0">
               <button
                 type="button"
                 onClick={() => add(r)}
-                className="flex w-full justify-between gap-4 p-3 text-left text-sm hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex w-full justify-between gap-4 p-3 text-left text-sm transition-colors hover:bg-surface-sunken"
               >
                 <span>
                   <span className="font-medium text-fg">{r.styleName}</span> <span className="text-muted">{axesText(r.axes)}</span>
-                  <span className="block text-sm text-muted">{r.sku}</span>
+                  <span className="block text-xs text-subtle">{r.sku}</span>
                 </span>
-                <span className="text-fg">{formatInr(r.priceMinor)}</span>
+                <span className="text-fg tabular-nums">{formatInr(r.priceMinor)}</span>
               </button>
             </li>
           ))}

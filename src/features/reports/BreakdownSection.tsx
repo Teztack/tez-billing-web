@@ -3,9 +3,8 @@
 import { useState } from "react";
 import type { Range, TopBy } from "@/api/admin/reports.api";
 import { BarList } from "@/components/charts/BarList";
-import { Card } from "@/components/ui";
+import { Card, Segmented, Table, TableCell, TableRow } from "@/components/ui";
 import { useDiscounts, usePayments, useReturnReasons, useTopItems } from "@/hooks/use-reports";
-import { cn } from "@/lib/cn";
 import { paymentLabel, reasonLabel } from "@/lib/labels";
 import { formatInr } from "@/lib/retail";
 
@@ -45,21 +44,7 @@ const BY: Array<{ value: TopBy; label: string }> = [
 export function TopItemsCard({ slug, range }: { slug: string; range: Range }) {
   const [by, setBy] = useState<TopBy>("style");
   const rows = useTopItems(slug, range, by).data ?? [];
-  const tabs = (
-    <div role="group" aria-label="Best sellers by" className="inline-flex rounded-lg border border-line p-0.5">
-      {BY.map((b) => (
-        <button
-          key={b.value}
-          type="button"
-          aria-pressed={by === b.value}
-          onClick={() => setBy(b.value)}
-          className={cn("rounded-md px-2 py-1 text-xs", by === b.value ? "bg-accent text-accent-fg" : "text-muted hover:text-fg")}
-        >
-          {b.label}
-        </button>
-      ))}
-    </div>
-  );
+  const tabs = <Segmented label="Best sellers by" size="sm" options={BY} value={by} onChange={setBy} />;
   return (
     <Card as="section" title="Best sellers" description="By pieces sold, with margin." actions={tabs}>
       {rows.length === 0 ? (
@@ -96,6 +81,14 @@ export function ReturnsCard({ slug, range }: { slug: string; range: Range }) {
   );
 }
 
+const DISCOUNT_COLUMNS = [
+  { label: "Cashier" },
+  { label: "Bills", isNumeric: true },
+  { label: "With discount", isNumeric: true },
+  { label: "Discount", isNumeric: true },
+  { label: "Approvals", isNumeric: true },
+];
+
 export function DiscountsCard({ slug, range }: { slug: string; range: Range }) {
   const rows = useDiscounts(slug, range).data ?? [];
   return (
@@ -103,29 +96,17 @@ export function DiscountsCard({ slug, range }: { slug: string; range: Range }) {
       {rows.length === 0 ? (
         <Empty text="No bills in this period." />
       ) : (
-        <table className="w-full text-sm">
-          <caption className="sr-only">Discounts by cashier</caption>
-          <thead>
-            <tr className="border-b border-line text-left text-xs text-muted">
-              <th className="py-1.5 font-medium">Cashier</th>
-              <th className="py-1.5 text-right font-medium">Bills</th>
-              <th className="py-1.5 text-right font-medium">With discount</th>
-              <th className="py-1.5 text-right font-medium">Discount</th>
-              <th className="py-1.5 text-right font-medium">Approvals</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.userId} className="border-b border-line last:border-b-0">
-                <td className="py-1.5 text-fg">{r.name}</td>
-                <td className="py-1.5 text-right tabular-nums text-fg">{r.bills}</td>
-                <td className="py-1.5 text-right tabular-nums text-fg">{r.discountedBills}</td>
-                <td className="py-1.5 text-right tabular-nums text-fg">{formatInr(r.discountMinor)}</td>
-                <td className="py-1.5 text-right tabular-nums text-fg">{r.approvals}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Table caption="Discounts by cashier" columns={DISCOUNT_COLUMNS} isBare>
+          {rows.map((r) => (
+            <TableRow key={r.userId}>
+              <TableCell>{r.name}</TableCell>
+              <TableCell isNumeric>{r.bills}</TableCell>
+              <TableCell isNumeric>{r.discountedBills}</TableCell>
+              <TableCell isNumeric>{formatInr(r.discountMinor)}</TableCell>
+              <TableCell isNumeric>{r.approvals}</TableCell>
+            </TableRow>
+          ))}
+        </Table>
       )}
     </Card>
   );

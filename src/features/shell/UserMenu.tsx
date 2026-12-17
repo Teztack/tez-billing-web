@@ -1,6 +1,7 @@
 "use client";
 
 import { SignOutIcon } from "@/assets/icons";
+import { Button } from "@/components/ui";
 import { useMe } from "@/hooks/use-billing";
 import { useSignOut } from "@/hooks/use-session";
 import { ROLE_LABEL } from "@/lib/retail";
@@ -20,22 +21,24 @@ export function UserMenu({ slug }: { slug: string }) {
   const signOut = useSignOut();
   if (!me) return null;
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-line p-2">
-      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-raised text-xs font-semibold text-fg">
+    <div className="flex items-center gap-3 rounded-card border border-line bg-surface-raised p-2 shadow-card">
+      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-sunken text-xs font-semibold text-fg">
         {initialsOf(me.name || me.email)}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-fg">{me.name || me.email}</span>
-        <span className="block truncate text-xs text-muted">{ROLE_LABEL[me.role]}</span>
+        <span className="block truncate text-xs text-subtle">{ROLE_LABEL[me.role]}</span>
       </span>
-      <button
-        type="button"
-        aria-label="Sign out"
-        onClick={() => signOut.mutate(undefined, { onSuccess: () => window.location.assign("/login") })}
-        className="rounded-md p-1.5 text-muted hover:bg-surface-raised hover:text-fg [&_svg]:size-4"
+      <Button
+        variant="ghost"
+        size="sm"
+        label="Sign out"
+        className="px-2"
+        isLoading={signOut.isPending}
+        onPress={() => signOut.mutate(undefined, { onSuccess: () => window.location.assign("/login") })}
       >
-        <SignOutIcon aria-hidden="true" />
-      </button>
+        {signOut.isPending ? null : <SignOutIcon aria-hidden />}
+      </Button>
     </div>
   );
 }

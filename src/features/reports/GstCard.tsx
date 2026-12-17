@@ -1,10 +1,11 @@
 "use client";
 
 import type { GstRow, Range } from "@/api/admin/reports.api";
+import { Download } from "@/assets/icons";
 import { Button, Card } from "@/components/ui";
 import { useGst } from "@/hooks/use-reports";
 import { csvRupees, toCsv } from "@/lib/csv";
-import { formatInr, formatRate } from "@/lib/retail";
+import { formatInr, formatPercent } from "@/lib/retail";
 
 /*
   GST by HSN and rate, net of credit notes — the starting point for GSTR-1's
@@ -48,13 +49,13 @@ function download(rows: GstRow[], range: Range) {
   URL.revokeObjectURL(link.href);
 }
 
-const num = "py-1.5 text-right tabular-nums";
+const num = "px-3 py-2.5 text-right tabular-nums";
 
 export function GstCard({ slug, range }: { slug: string; range: Range }) {
   const rows = useGst(slug, range).data ?? [];
   const t = totals(rows);
   const action = (
-    <Button variant="secondary" size="sm" isDisabled={rows.length === 0} onPress={() => download(rows, range)}>
+    <Button variant="secondary" size="sm" icon={Download} isDisabled={rows.length === 0} onPress={() => download(rows, range)}>
       Download CSV
     </Button>
   );
@@ -64,11 +65,11 @@ export function GstCard({ slug, range }: { slug: string; range: Range }) {
         <p className="py-6 text-center text-sm text-muted">No taxable sales in this period.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-sm">
+          <table className="w-full min-w-160 text-sm">
             <caption className="sr-only">GST by HSN and rate</caption>
             <thead>
-              <tr className="border-b border-line text-left text-xs text-muted">
-                <th className="py-1.5 font-medium">HSN</th>
+              <tr className="border-b border-line text-left text-xs text-subtle">
+                <th className="py-2.5 pr-3 font-medium">HSN</th>
                 <th className={`${num} font-medium`}>Rate</th>
                 <th className={`${num} font-medium`}>Qty</th>
                 <th className={`${num} font-medium`}>Taxable</th>
@@ -81,8 +82,8 @@ export function GstCard({ slug, range }: { slug: string; range: Range }) {
             <tbody>
               {rows.map((r) => (
                 <tr key={`${r.hsnCode}-${r.rateBp}`} className="border-b border-line text-fg">
-                  <td className="py-1.5">{r.hsnCode}</td>
-                  <td className={num}>{formatRate(r.rateBp)}</td>
+                  <td className="py-2.5 pr-3">{r.hsnCode}</td>
+                  <td className={num}>{formatPercent(r.rateBp)}</td>
                   <td className={num}>{r.qty}</td>
                   <td className={num}>{formatInr(r.taxableMinor)}</td>
                   <td className={num}>{formatInr(r.cgstMinor)}</td>
@@ -94,7 +95,7 @@ export function GstCard({ slug, range }: { slug: string; range: Range }) {
             </tbody>
             <tfoot>
               <tr className="font-semibold text-fg">
-                <th scope="row" className="py-1.5 text-left">
+                <th scope="row" className="py-2.5 pr-3 text-left">
                   Total
                 </th>
                 <td className={num} />

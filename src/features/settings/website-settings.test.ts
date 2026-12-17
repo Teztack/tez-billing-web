@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseHours } from "./WebsiteSettings";
+import { parseHours } from "./website-form";
 
 describe("opening hours text", () => {
   test("one line per entry: days, then hours (colon or bar)", () => {

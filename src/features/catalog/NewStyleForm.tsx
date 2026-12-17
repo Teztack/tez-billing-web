@@ -2,9 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Button, Card, ErrorState, Spinner, TextInput } from "@/components/ui";
-import { PlusIcon } from "@/assets/icons";
+import { AlertIcon, PlusIcon } from "@/assets/icons";
+import { Button, Card, ErrorState, PageHeader, Spinner, TextInput } from "@/components/ui";
 import { useAttributes, useCreateStyle } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
 import { AttributeFields } from "./AttributeFields";
@@ -36,20 +35,15 @@ export function NewStyleForm({ slug }: { slug: string }) {
 
   const apiError = create.error instanceof ApiError ? create.error : null;
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" aria-labelledby="new-style-heading" noValidate>
+    <form onSubmit={onSubmit} className="flex max-w-3xl flex-col gap-6" aria-labelledby="new-style-heading" noValidate>
       <PageHeader
-        titleId="new-style-heading"
+        id="new-style-heading"
         title="New style"
+        back={{ href: "/catalog", label: "Catalog" }}
         description="One style and its whole size × colour grid; SKUs and barcodes are generated."
-        crumbs={[{ label: "Catalog", href: "/catalog" }, { label: "New style" }]}
-        actions={
-          <Button type="submit" isDisabled={create.isPending}>
-            <PlusIcon aria-hidden="true" /> {create.isPending ? "Creating…" : "Create style and variants"}
-          </Button>
-        }
       />
       <Card as="section" title="Style" description="Code, name, HSN and prices.">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3">
           <TextInput label="Style code" value={form.code} onChange={(code) => set({ code })} hint="Printed on tags, e.g. KRT-101" isRequired />
           <TextInput className="sm:col-span-2" label="Name" value={form.name} onChange={(name) => set({ name })} isRequired />
           <TextInput label="HSN code" value={form.hsnCode} onChange={(hsnCode) => set({ hsnCode })} inputMode="numeric" hint="Decides the GST slab" />
@@ -67,13 +61,21 @@ export function NewStyleForm({ slug }: { slug: string }) {
       </Card>
       <GridPicker axes={definitions.filter((d) => d.isAxis)} grid={form.grid} onChange={(grid) => set({ grid })} />
       {problems.length > 0 ? (
-        <ul role="alert" className="list-inside list-disc text-danger">
-          {problems.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
+        <div role="alert" className="flex gap-3 rounded-card border border-line-strong bg-danger-soft p-4 text-sm text-danger">
+          <AlertIcon aria-hidden className="mt-0.5 size-4" />
+          <ul className="flex flex-col gap-1">
+            {problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       {apiError ? <ErrorState message={apiError.message} requestId={apiError.requestId} /> : null}
+      <div className="flex justify-end">
+        <Button type="submit" icon={PlusIcon} isLoading={create.isPending}>
+          {create.isPending ? "Creating…" : "Create style and variants"}
+        </Button>
+      </div>
     </form>
   );
 }

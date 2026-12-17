@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import type { StyleWithVariants } from "@/api/retail.types";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Button, Card, ErrorState, Spinner, TextInput } from "@/components/ui";
 import { StockIcon } from "@/assets/icons";
+import { Button, Card, cx, ErrorState, inputClass, PageHeader, Spinner, SuccessNotice, Table, TableCell, TableRow, TextInput } from "@/components/ui";
 import { useReceiveStock, useStyle, useStyleOnWebsite } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
 import { axesText, formatInr } from "@/lib/retail";
@@ -16,42 +15,34 @@ import { axesText, formatInr } from "@/lib/retail";
 
 const DIGITS = /^\d*$/;
 
+const VARIANT_COLUMNS = [{ label: "Variant" }, { label: "SKU" }, { label: "Barcode" }, { label: "Price", isNumeric: true }, { label: "Received" }];
+
 function VariantTable({ style, qty, onQty }: { style: StyleWithVariants; qty: Record<string, string>; onQty: (id: string, value: string) => void }) {
   return (
-    <table className="w-full text-sm">
-      <caption className="sr-only">Variants</caption>
-      <thead>
-        <tr className="border-b border-line text-left text-xs text-muted">
-          <th className="py-2 font-medium">Variant</th>
-          <th className="py-2 font-medium">SKU</th>
-          <th className="py-2 font-medium">Barcode</th>
-          <th className="py-2 text-right font-medium">Price</th>
-          <th className="py-2 font-medium">Received</th>
-        </tr>
-      </thead>
-      <tbody>
-        {style.variants.map((v) => (
-          <tr key={v.id} className="border-b border-line last:border-b-0">
-            <td className="py-2 font-medium text-fg">{axesText(v.axes)}</td>
-            <td className="py-2 text-muted">{v.sku}</td>
-            <td className="py-2 font-mono text-muted">{v.barcode}</td>
-            <td className="py-2 text-right text-fg">{formatInr(v.priceMinor)}</td>
-            <td className="py-2">
-              <label>
-                <span className="sr-only">Quantity received of {axesText(v.axes)}</span>
-                <input
-                  value={qty[v.id] ?? ""}
-                  onChange={(e) => DIGITS.test(e.target.value) && onQty(v.id, e.target.value)}
-                  inputMode="numeric"
-                  placeholder="0"
-                  className="w-20 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-fg shadow-sm"
-                />
-              </label>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <Table caption="Variants" columns={VARIANT_COLUMNS} isBare>
+      {style.variants.map((v) => (
+        <TableRow key={v.id}>
+          <TableCell className="font-medium">{axesText(v.axes)}</TableCell>
+          <TableCell isMuted>{v.sku}</TableCell>
+          <TableCell isMuted className="font-mono text-xs">
+            {v.barcode}
+          </TableCell>
+          <TableCell isNumeric>{formatInr(v.priceMinor)}</TableCell>
+          <TableCell className="py-2">
+            <label>
+              <span className="sr-only">Quantity received of {axesText(v.axes)}</span>
+              <input
+                value={qty[v.id] ?? ""}
+                onChange={(e) => DIGITS.test(e.target.value) && onQty(v.id, e.target.value)}
+                inputMode="numeric"
+                placeholder="0"
+                className={cx(inputClass, "min-h-9 w-20 px-2 text-right tabular-nums")}
+              />
+            </label>
+          </TableCell>
+        </TableRow>
+      ))}
+    </Table>
   );
 }
 
@@ -62,23 +53,23 @@ function StockIn({ slug, style }: { slug: string; style: StyleWithVariants }) {
   const lines = style.variants.map((v) => ({ variantId: v.id, qty: Number(qty[v.id] ?? 0), unitCostMinor: v.costMinor })).filter((l) => l.qty > 0);
   return (
     <Card as="section" title="Variants and stock in" description="Type the quantity received for each variant, then the supplier, and save.">
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
         <VariantTable style={style} qty={qty} onQty={(id, value) => setQty((q) => ({ ...q, [id]: value }))} />
-        <div className="flex items-end gap-2">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <TextInput className="flex-1" label="Supplier" value={supplier} onChange={setSupplier} placeholder="e.g. Tirupur Mills" />
           <Button
-            isDisabled={lines.length === 0 || !supplier.trim() || receive.isPending}
+            icon={StockIcon}
+            isDisabled={lines.length === 0 || !supplier.trim()}
+            isLoading={receive.isPending}
             onPress={() => receive.mutate({ supplier, lines }, { onSuccess: () => setQty({}) })}
           >
-            <StockIcon aria-hidden="true" /> Save stock in
+            {receive.isPending ? "Saving…" : "Save stock in"}
           </Button>
         </div>
-        {receive.isSuccess ? (
-          <p role="status" className="text-sm text-fg">
-            Received {receive.data.units} pieces.
-          </p>
+        {receive.isSuccess ? <SuccessNotice>Received {receive.data.units} pieces.</SuccessNotice> : null}
+        {receive.error ? (
+          <ErrorState message={receive.error.message} requestId={receive.error instanceof ApiError ? receive.error.requestId : undefined} />
         ) : null}
-        {receive.error ? <ErrorState message={receive.error.message} /> : null}
       </div>
     </Card>
   );
@@ -94,7 +85,7 @@ function WebsiteToggle({ slug, styleId, isShown }: { slug: string; styleId: stri
   const toggle = useStyleOnWebsite(slug);
   const [isOn, setIsOn] = useState(isShown);
   return (
-    <label className="flex items-center gap-2 text-sm text-fg">
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface-raised px-4 text-sm font-medium text-fg shadow-card has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
       <input
         type="checkbox"
         checked={isOn}
@@ -104,7 +95,7 @@ function WebsiteToggle({ slug, styleId, isShown }: { slug: string; styleId: stri
           setIsOn(isChecked);
           toggle.mutate({ id: styleId, showOnWebsite: isChecked }, { onError: () => setIsOn(!isChecked) });
         }}
-        className="size-4 accent-accent"
+        className="size-4 accent-primary"
       />
       Show on website
     </label>
@@ -119,8 +110,8 @@ export function StyleDetail({ slug, styleId }: { slug: string; styleId: string }
     <div>
       <PageHeader
         title={`${data.code} · ${data.name}`}
+        back={{ href: "/catalog", label: "Catalog" }}
         description={detailsText(data)}
-        crumbs={[{ label: "Catalog", href: "/catalog" }, { label: data.code }]}
         actions={<WebsiteToggle slug={slug} styleId={data.id} isShown={data.showOnWebsite} />}
       />
       <StockIn slug={slug} style={data} />

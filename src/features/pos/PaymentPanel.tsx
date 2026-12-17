@@ -27,19 +27,19 @@ export function PaymentPanel({ slug, entry, needsApproval }: { slug: string; ent
             <TextInput
               className="flex-1"
               label={label}
-              icon={<WalletIcon />}
+              icon={WalletIcon}
               value={entry.amounts[mode]}
               onChange={(v) => entry.setAmount(mode, v)}
               inputMode="decimal"
               placeholder="0.00"
             />
-            <Button variant="secondary" size="sm" className="mb-1" onPress={() => entry.fill(mode)} isDisabled={entry.remainingMinor <= 0}>
+            <Button variant="secondary" size="sm" className="mb-0.5" onPress={() => entry.fill(mode)} isDisabled={entry.remainingMinor <= 0}>
               Fill
             </Button>
           </div>
         ))}
       </div>
-      <p className={entry.remainingMinor === 0 ? "text-sm text-muted" : "text-sm font-semibold text-fg"} aria-live="polite">
+      <p className={entry.remainingMinor === 0 ? "text-sm text-muted tabular-nums" : "text-sm font-semibold text-fg tabular-nums"} aria-live="polite">
         {balanceText(entry.remainingMinor)}
       </p>
       {entry.isCreditWithoutCustomer ? <p className="text-sm text-danger">Credit needs the customer&apos;s phone number.</p> : null}

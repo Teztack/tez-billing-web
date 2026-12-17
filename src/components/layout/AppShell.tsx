@@ -1,21 +1,19 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/cn";
+import type { Icon } from "@/assets/icons";
+import { NavLink } from "./NavLink";
+import { StoreMark } from "./StoreMark";
 
 /*
-  The staff app frame: a sidebar (logo, main menu, secondary menu, the signed-in
-  person) and the page area on a light grey background. On small screens the
-  sidebar becomes a top bar with a scrollable menu. Generic: links, icons and the
-  user card are passed in (components never fetch).
+  The staff app frame: a sidebar on the page background (store mark, main menu, secondary menu, the signed-in
+  person) and the page in the shell's container. On small screens the sidebar becomes a top bar with a
+  scrollable menu. Generic: links, icons and the user card are passed in (components never fetch).
 */
 
 export interface NavItem {
   href: string;
   label: string;
-  icon: ReactNode;
+  icon: Icon;
 }
 
 export interface AppShellProps {
@@ -28,66 +26,58 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-function isActive(pathname: string, href: string): boolean {
-  // The middleware rewrites /<path> to /<tenant>/<path>; compare on the visible path's tail
-  return pathname === href || pathname.endsWith(href) || pathname.includes(`${href}/`);
-}
-
-function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
-  const isCurrent = isActive(pathname, item.href);
+function NavItems({ items }: { items: NavItem[] }) {
   return (
-    <Link
-      href={item.href}
-      aria-current={isCurrent ? "page" : undefined}
-      className={cn(
-        "flex min-h-9 shrink-0 items-center gap-3 rounded-lg px-3 text-sm text-muted transition-colors hover:bg-surface-raised hover:text-fg [&_svg]:size-4",
-        isCurrent ? "bg-surface-raised font-medium text-fg" : undefined,
-      )}
-    >
-      <span aria-hidden="true">{item.icon}</span>
-      {item.label}
-    </Link>
+    <>
+      {items.map(({ href, label, icon: IconComponent }) => (
+        <li key={href} className="shrink-0">
+          <NavLink href={href} look="side">
+            <IconComponent aria-hidden className="size-4" />
+            <span>{label}</span>
+          </NavLink>
+        </li>
+      ))}
+    </>
   );
 }
 
-function Logo({ siteName, productLine }: { siteName: string; productLine?: ReactNode }) {
+function Brand({ siteName, productLine }: { siteName: string; productLine?: ReactNode }) {
   return (
-    <Link href="/pos" className="flex items-center gap-2 px-1 text-fg">
-      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-xs font-bold text-accent-fg">
-        {siteName.slice(0, 1).toUpperCase()}
-      </span>
+    <Link href="/pos" className="flex min-w-0 items-center gap-2.5 rounded-control px-1">
+      <StoreMark name={siteName} />
       <span className="min-w-0">
-        <span className="block truncate font-semibold">{siteName}</span>
-        {productLine ? <span className="block text-xs text-muted">{productLine}</span> : null}
+        <span className="block truncate text-sm font-semibold text-fg">{siteName}</span>
+        {productLine ? <span className="block truncate text-xs text-subtle">{productLine}</span> : null}
       </span>
     </Link>
   );
 }
 
 export function AppShell({ siteName, nav, secondaryNav, user, productLine, children }: AppShellProps) {
-  const pathname = usePathname();
   return (
-    <div className="min-h-screen bg-page md:flex">
-      <a href="#main" className="no-print sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded-card focus:bg-surface focus:p-2">
+    <div className="min-h-dvh md:flex">
+      <a
+        href="#main"
+        className="no-print sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-surface-raised focus:px-3 focus:py-2 focus:shadow-pop"
+      >
         Skip to content
       </a>
-      <aside className="no-print flex flex-col gap-4 border-b border-line bg-surface p-3 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-r md:border-b-0">
-        <Logo siteName={siteName} productLine={productLine} />
-        <nav aria-label="Main" className="flex gap-1 overflow-x-auto md:flex-1 md:flex-col md:overflow-visible">
-          <p className="hidden px-3 pt-2 text-xs font-medium uppercase tracking-wide text-muted md:block">Menu</p>
-          {nav.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} />
-          ))}
+      <aside className="no-print sticky top-0 z-40 flex flex-col gap-4 border-b border-line bg-surface p-3 md:h-dvh md:w-64 md:shrink-0 md:gap-6 md:border-r md:border-b-0 md:p-4">
+        <Brand siteName={siteName} productLine={productLine} />
+        <nav aria-label="Main" className="-mx-1 overflow-x-auto px-1 md:mx-0 md:flex-1 md:overflow-visible md:px-0">
+          <ul className="flex gap-1 md:flex-col">
+            <NavItems items={nav} />
+          </ul>
         </nav>
-        <nav aria-label="More" className="hidden flex-col gap-1 md:flex">
-          {secondaryNav.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} />
-          ))}
+        <nav aria-label="More" className="hidden md:block">
+          <ul className="flex flex-col gap-1">
+            <NavItems items={secondaryNav} />
+          </ul>
         </nav>
         {user ? <div className="hidden md:block">{user}</div> : null}
       </aside>
-      <main id="main" className="min-w-0 flex-1 p-4 md:p-6">
-        {children}
+      <main id="main" className="min-w-0 flex-1">
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">{children}</div>
       </main>
     </div>
   );

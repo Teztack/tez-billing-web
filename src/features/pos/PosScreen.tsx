@@ -3,9 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useReducer, useState, type Dispatch } from "react";
 import type { BillInput, Payment, Quote, StoreSettings } from "@/api/retail.types";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Button, Card, EmptyState, ErrorState } from "@/components/ui";
-import { HoldIcon, PrintIcon } from "@/assets/icons";
+import { BarcodeIcon, BillingIcon, HoldIcon, PrintIcon } from "@/assets/icons";
+import { Button, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
 import { useTenant } from "@/context/tenant-context";
 import { InvoiceDocument } from "@/features/shared/invoice/InvoiceDocument";
 import { invoiceFromQuote } from "@/features/shared/invoice/invoice-view";
@@ -71,12 +70,14 @@ interface FormProps {
 
 function BillForm({ slug, cart, priced, entry, dispatch, discountKey }: FormProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-6">
       <Card as="section" title="Items" description="Scan a barcode or search; scanning again adds one more.">
         <div className="flex flex-col gap-3">
           <ItemSearch slug={slug} onAdd={(item) => dispatch({ type: "add", item })} />
           {cart.items.length === 0 ? (
-            <EmptyState title="No items yet">Scan a barcode or search to start a bill.</EmptyState>
+            <EmptyState title="No items yet" icon={BarcodeIcon}>
+              Scan a barcode or search to start a bill.
+            </EmptyState>
           ) : (
             <CartTable items={cart.items} priced={priced?.lines ?? []} dispatch={dispatch} />
           )}
@@ -116,8 +117,10 @@ interface PreviewProps {
 function Preview({ cart, priced, store, payments }: PreviewProps) {
   const site = useTenant();
   return (
-    <aside aria-label="Invoice preview" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6 lg:self-start">
-      <h2 className="text-sm font-semibold text-fg">Preview</h2>
+    <aside aria-labelledby="preview-heading" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-8 lg:self-start">
+      <h2 id="preview-heading" className="text-base font-semibold text-fg">
+        Invoice preview
+      </h2>
       {priced && store ? (
         <InvoiceDocument
           view={invoiceFromQuote(priced, { buyerName: cart.customerName, buyerPhone: cart.customerPhone, placeOfSupply: store.stateCode, payments })}
@@ -125,9 +128,9 @@ function Preview({ cart, priced, store, payments }: PreviewProps) {
           storeName={site.name}
         />
       ) : (
-        <div className="rounded-card border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">
-          The invoice appears here as you add items.
-        </div>
+        <EmptyState title="Nothing to preview yet" icon={BillingIcon}>
+          The GST invoice appears here as you add items.
+        </EmptyState>
       )}
     </aside>
   );
@@ -156,11 +159,11 @@ interface PosActionsProps {
 function PosActions({ isSaving, canHold, canSave, onHold, onSave }: PosActionsProps) {
   return (
     <>
-      <Button variant="secondary" onPress={onHold} isDisabled={isSaving || !canHold}>
-        <HoldIcon aria-hidden="true" /> Hold bill
+      <Button variant="secondary" icon={HoldIcon} onPress={onHold} isDisabled={isSaving || !canHold}>
+        Hold bill
       </Button>
-      <Button onPress={onSave} isDisabled={!canSave || isSaving}>
-        <PrintIcon aria-hidden="true" /> {isSaving ? "Saving…" : "Save & print"}
+      <Button icon={PrintIcon} onPress={onSave} isDisabled={!canSave} isLoading={isSaving}>
+        {isSaving ? "Saving…" : "Save & print"}
       </Button>
     </>
   );
@@ -189,10 +192,9 @@ export function PosScreen({ slug, counter, creditNote }: { slug: string; counter
   return (
     <div>
       <PageHeader
-        titleId="pos-heading"
-        title={`Billing · ${counter}`}
-        description="Scan items, take payment and print the GST invoice."
-        crumbs={[{ label: "Billing", href: "/pos" }, { label: "New bill" }]}
+        id="pos-heading"
+        title="New bill"
+        description={`Counter ${counter} · scan items, take payment and print the GST invoice.`}
         actions={
           <PosActions
             isSaving={save.isPending}
@@ -204,7 +206,7 @@ export function PosScreen({ slug, counter, creditNote }: { slug: string; counter
         }
       />
       <ErrorBanner error={save.error ?? quote.error} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <BillForm slug={slug} cart={cart} priced={priced} entry={entry} dispatch={dispatch} discountKey={`${saveKey}-${cart.heldBillId ?? "new"}`} />
         <Preview cart={cart} priced={priced} store={store.data} payments={entry.payments} />
       </div>

@@ -1,9 +1,18 @@
 /*
-  Every icon the app uses (ADR-0002, Lucide). Screens import from here, never
-  from lucide-react directly, so the set can change in one file. Icons next to
-  text are decorative: render them with aria-hidden. Icon-only buttons need a label.
-*/
+  THE icon set: Lucide (https://lucide.dev/icons, ADR-0002). Screens import icons from here, never from
+  "lucide-react" directly (lint), so the set can change in one file.
 
+    import { Plus } from "@/assets/icons";
+    <Plus aria-hidden className="size-4" />
+
+  Sizes: size-4 in buttons, inputs and text · size-5 in navigation and headers · size-6 inside empty states.
+  Decorative icons get aria-hidden; an icon-only button needs an aria-label. One stroke width everywhere.
+
+  The named aliases below are the app's vocabulary: the same concept always uses the same icon
+  (BillingIcon is the counter everywhere, ReturnsIcon every return, HelpIcon support).
+*/
+export * from "lucide-react";
+export type { LucideIcon as Icon } from "lucide-react";
 export {
   Barcode as BarcodeIcon,
   CalendarDays as CalendarIcon,

@@ -25,11 +25,11 @@
         "@playwright/test": "1.65.1",
         "@tailwindcss/postcss": "4.2.2",
         "@testing-library/react": "16.3.3",
-        "@teztack/eslint-config": "0.4.4",
-        "@teztack/standards-check": "0.4.4",
-        "@teztack/test-kit": "0.4.4",
-        "@teztack/tez": "0.4.4",
-        "@teztack/tsconfig": "0.4.4",
+        "@teztack/eslint-config": "0.4.7",
+        "@teztack/standards-check": "0.4.7",
+        "@teztack/test-kit": "0.4.7",
+        "@teztack/tez": "0.4.7",
+        "@teztack/tsconfig": "0.4.7",
         "@types/bun": "1.4.5",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
@@ -477,15 +477,15 @@
 
     "@testing-library/react": ["@testing-library/react@16.3.3", "", { "dependencies": { "@babel/runtime": "^7.12.5" }, "peerDependencies": { "@testing-library/dom": "^10.0.0", "@types/react": "^18.0.0 || ^19.0.0", "@types/react-dom": "^18.0.0 || ^19.0.0", "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react", "@types/react-dom"] }, "sha512-Uo193NgQbPMz6lrrhtRQQFcMC6Re/ELLFbbuVL30WDlZxlpZf9/lMHTAVxPRLw1q1iu9OJmR1c2BLiENRstdBg=="],
 
-    "@teztack/eslint-config": ["@teztack/eslint-config@0.4.4", "https://npm.pkg.github.com/download/@teztack/eslint-config/0.4.4/22380037c16d6f41b580bcbcaccd3eac63b90856", { "dependencies": { "@eslint/js": "9.39.5", "globals": "17.14.0", "typescript-eslint": "8.74.0" }, "peerDependencies": { "eslint": "9.39.5", "typescript": "5.9.3" } }, "sha512-rd66Gjs0MxIJgoe2qGUrSGX+YpDC6RSTu54NTfxGhQqGAi4u0QMNOLFlGY5Z1dT7PxqH4Pw0NJvf6xIJkxi/Fw=="],
+    "@teztack/eslint-config": ["@teztack/eslint-config@0.4.7", "https://npm.pkg.github.com/download/@teztack/eslint-config/0.4.7/311cd7e8febd255d7e7cfe2a835cf8aea4d0a352", { "dependencies": { "@eslint/js": "9.39.5", "globals": "17.14.0", "typescript-eslint": "8.74.0" }, "peerDependencies": { "eslint": "9.39.5", "typescript": "5.9.3" } }, "sha512-LsRuCZjiTECcuEgUvjwJU85Yrs8vQ9/kQwBlG7PR8wylL7uGuW3yjfcEtNatphIM7UzNJ/sL9w9+rR+wFpJWkA=="],
 
-    "@teztack/standards-check": ["@teztack/standards-check@0.4.4", "https://npm.pkg.github.com/download/@teztack/standards-check/0.4.4/83f1905559f009e4945268e2ba0a6bd20c4beb34", { "bin": { "standards-check": "src/bin.ts" } }, "sha512-EbTpZQjDOn4Z8qEZuIgfkwBvKJpZLQKjOluidnoutnUixHlCbecNF8a9bED6FYLm3FhmM+ugWOFl8deA2yHiMQ=="],
+    "@teztack/standards-check": ["@teztack/standards-check@0.4.7", "https://npm.pkg.github.com/download/@teztack/standards-check/0.4.7/0c998b1d31f21380aa4bc15005314979f0855ad2", { "bin": { "standards-check": "src/bin.ts" } }, "sha512-VLLoNhnjSwIM9GS8Lqlh+6g2k9yjHh7exwEA2GlHwW0v4lr781rp3jGn8uohvddUZRFCw11/DEn8Wp8lEb4cjA=="],
 
-    "@teztack/test-kit": ["@teztack/test-kit@0.4.4", "https://npm.pkg.github.com/download/@teztack/test-kit/0.4.4/32d046a10df0cae0cefd71736fd443381e620405", { "peerDependencies": { "@axe-core/playwright": "4.14.1", "@playwright/test": "1.65.1", "drizzle-orm": "0.45.2", "fast-check": "4.11.0" }, "bin": { "tez-conformance": "src/conformance-cli.ts" } }, "sha512-UR9lMFfeBuFjCGMj+6Py3NYBsqBrqCmc+lUPAvZTTR42pVeezHen/JoHQKF3jXzcwg+emYckLchtiNOAwlVS6A=="],
+    "@teztack/test-kit": ["@teztack/test-kit@0.4.7", "https://npm.pkg.github.com/download/@teztack/test-kit/0.4.7/9216dd14d785e08d6a82e90cb8fbbf6f6ce20d66", { "peerDependencies": { "@axe-core/playwright": "4.14.1", "@playwright/test": "1.65.1", "drizzle-orm": "0.45.2", "fast-check": "4.11.0" }, "bin": { "tez-conformance": "src/conformance-cli.ts" } }, "sha512-7UYgtUjEKVsbKv+xpPZtpmX/uHzjeJjghwSsYaANgDMtCiCLefL4H96yCJ7/COVU/fUogaEhr/WOeI5cTSIIIQ=="],
 
-    "@teztack/tez": ["@teztack/tez@0.4.4", "https://npm.pkg.github.com/download/@teztack/tez/0.4.4/3d717e082a7a255843aef5bfb134737fa423e693", { "dependencies": { "@clack/prompts": "1.9.0", "@teztack/standards-check": "0.4.4", "citty": "0.2.2", "picocolors": "1.1.1" }, "bin": { "tez": "src/bin.ts" } }, "sha512-SdgyuBE3fB1UCgCSUWwS2H/dK84Vq2/IJJkY+xn6na0R3gLpvZb+/QE9s9zeYuE8taC6TMDvt/wg+qHgIY/Yog=="],
+    "@teztack/tez": ["@teztack/tez@0.4.7", "https://npm.pkg.github.com/download/@teztack/tez/0.4.7/b68225d8f087dd4a6788fa01f10fda22573d3696", { "dependencies": { "@clack/prompts": "1.9.0", "@teztack/standards-check": "0.4.7", "citty": "0.2.2", "picocolors": "1.1.1" }, "bin": { "tez": "src/bin.ts" } }, "sha512-hoTWTJRXYF4QbX0X5HHev7gJ8sGOmE/+8GTZky0tR/eQCwDTsD1TaSBmQh1j+vNQ3Dt4mvvirQxP98PGulktOQ=="],
 
-    "@teztack/tsconfig": ["@teztack/tsconfig@0.4.4", "https://npm.pkg.github.com/download/@teztack/tsconfig/0.4.4/59444d44ffc57f794715a41f17283aa33467ed30", {}, "sha512-xwUOzsohTUyQj0PDPo9OyDuPFsTj5D2p6Tps7lCmZvAzx6SyHPFjK+h43I+MQG3Nl1CHva7NflVHpTDivzgoVA=="],
+    "@teztack/tsconfig": ["@teztack/tsconfig@0.4.7", "https://npm.pkg.github.com/download/@teztack/tsconfig/0.4.7/ddfc0c2b3afa90fd427d19ae75ab550ae416c0e2", {}, "sha512-l3gnoQR/nHF72FLkWXOCemTHcB1bV161tC+AGMGsLYo2h9z8/w0jK+f26obHK7C2gm0QYDxyE1sfjp1jXcJChg=="],
 
     "@tybys/wasm-util": ["@tybys/wasm-util@0.10.5", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA=="],
 

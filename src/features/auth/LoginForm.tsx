@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { FormEvent } from "react";
+import { LockKeyhole, Mail } from "@/assets/icons";
+import { AUTH_LINK, AuthPanel } from "@/components/layout/AuthPanel";
 import { Button, ErrorState, Field } from "@/components/ui";
 import { useSignIn } from "@/hooks/use-session";
 import { ApiError } from "@/lib/api-client";
@@ -14,7 +16,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string | null }) {
   const signIn = useSignIn();
 
   // A full page load, not router.push: the client router cached signed-out redirects (prefetches of
-  // /dashboard → /login), and signing in should start from a clean state anyway
+  // /pos → /login), and signing in should start from a clean state anyway
   function afterSignIn() {
     window.location.assign(safeRedirect(redirectTo));
   }
@@ -31,19 +33,20 @@ export function LoginForm({ redirectTo }: { redirectTo: string | null }) {
 
   const error = signIn.error instanceof ApiError ? signIn.error : null;
   return (
-    <form onSubmit={onSubmit} className="flex max-w-sm flex-col gap-4" aria-labelledby="login-heading" noValidate>
-      <h1 id="login-heading" className="text-2xl font-semibold text-fg">
-        Sign in
-      </h1>
-      <Field label="Email" name="email" type="email" autoComplete="email" isRequired />
-      <Field label="Password" name="password" type="password" autoComplete="current-password" isRequired />
-      {error ? <ErrorState message={error.status === 401 ? "Wrong email or password" : error.message} requestId={error.requestId} /> : null}
-      <Button type="submit" isDisabled={signIn.isPending}>
-        {signIn.isPending ? "Signing in…" : "Sign in"}
-      </Button>
-      <Link href="/forgot-password" className="text-fg underline">
-        Forgot your password?
-      </Link>
-    </form>
+    <AuthPanel headingId="login-heading" title="Sign in" description="Welcome back. Sign in to open the counter.">
+      <form onSubmit={onSubmit} className="flex flex-col gap-5" aria-labelledby="login-heading" noValidate>
+        <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@store.com" icon={Mail} isRequired />
+        <div className="flex flex-col gap-2">
+          <Field label="Password" name="password" type="password" autoComplete="current-password" icon={LockKeyhole} isRequired />
+          <Link href="/forgot-password" className={`self-end text-sm ${AUTH_LINK}`}>
+            Forgot your password?
+          </Link>
+        </div>
+        {error ? <ErrorState message={error.status === 401 ? "Wrong email or password" : error.message} requestId={error.requestId} /> : null}
+        <Button type="submit" isLoading={signIn.isPending} isFullWidth>
+          {signIn.isPending ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
+    </AuthPanel>
   );
 }

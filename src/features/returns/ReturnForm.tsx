@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import type { RefundMode, Returnable, ReturnableLine, ReturnReason } from "@/api/account/returns.api";
-import { inputClass } from "@/components/ui/TextInput";
-import { Button, ErrorState, Spinner } from "@/components/ui";
+import { Button, ErrorState, inputClass, Select, Spinner } from "@/components/ui";
 import { useCreateReturn, useReturnable, useReturnQuote } from "@/hooks/use-returns";
 import { ApiError } from "@/lib/api-client";
 import { formatInr } from "@/lib/retail";
@@ -21,7 +20,7 @@ function LineRow({ line, qty, onQty }: { line: ReturnableLine; qty: number; onQt
     <tr className="border-b border-line last:border-b-0">
       <td className="py-2 pr-2">
         <span className="font-medium text-fg">{line.description}</span>
-        <span className="block text-xs text-muted">
+        <span className="block text-xs text-subtle">
           {line.sku} · {formatInr(line.unitPriceMinor)} each{line.isDiscounted ? " · sale item" : ""}
           {line.returnedQty > 0 ? ` · ${line.returnedQty} already returned` : ""}
         </span>
@@ -57,23 +56,20 @@ function Options({
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium text-muted">Reason</span>
-        <select value={reason} onChange={(e) => onReason(e.target.value as ReturnReason)} className={inputClass}>
-          {REASONS.map((r) => (
-            <option key={r.value} value={r.value}>
-              {r.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select label="Reason" value={reason} onChange={(v) => onReason(v as ReturnReason)}>
+        {REASONS.map((r) => (
+          <option key={r.value} value={r.value}>
+            {r.label}
+          </option>
+        ))}
+      </Select>
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-xs font-medium text-muted">Give back as</legend>
+        <legend className="mb-1.5 text-sm font-medium text-fg">Give back as</legend>
         <div className="flex flex-wrap gap-2">
           {modes.map((m) => (
             <label
               key={m}
-              className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${refundMode === m ? "border-accent bg-accent text-accent-fg" : "border-line text-fg"}`}
+              className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-control border px-3 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${refundMode === m ? "border-primary bg-primary text-primary-fg" : "border-line-strong bg-surface-raised text-fg hover:bg-surface-sunken"}`}
             >
               <input type="radio" name="refund-mode" value={m} checked={refundMode === m} onChange={() => onMode(m)} className="sr-only" />
               {REFUND_LABEL[m]}
@@ -118,9 +114,9 @@ function Footer({ amountMinor, canRecord, isRecording, onRecord }: { amountMinor
   return (
     <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
       <p className="text-sm text-muted">
-        To give back <span className="text-lg font-semibold text-fg">{formatInr(amountMinor)}</span>
+        To give back <span className="text-lg font-semibold text-fg tabular-nums">{formatInr(amountMinor)}</span>
       </p>
-      <Button isDisabled={!canRecord || isRecording} onPress={onRecord}>
+      <Button isDisabled={!canRecord} isLoading={isRecording} onPress={onRecord}>
         {isRecording ? "Recording…" : "Record return"}
       </Button>
     </div>
@@ -139,8 +135,8 @@ function LoadedForm({ slug, billId, returnable, onDone }: ReturnFormProps & { re
     );
   };
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted">
+    <div className="flex flex-col gap-5">
+      <p className="text-sm text-muted tabular-nums">
         {returnable.bill.invoiceNumber} · sold {soldText(returnable.daysSince)} · {formatInr(returnable.bill.totalMinor)}
       </p>
       <table className="w-full text-sm">
@@ -151,7 +147,7 @@ function LoadedForm({ slug, billId, returnable, onDone }: ReturnFormProps & { re
           ))}
         </tbody>
       </table>
-      {refunds.note ? <p className="rounded-lg border border-line bg-surface-raised p-2 text-sm text-fg">{refunds.note}</p> : null}
+      {refunds.note ? <p className="rounded-control bg-surface-sunken p-3 text-sm text-fg">{refunds.note}</p> : null}
       {refunds.modes.length > 0 ? (
         <Options modes={refunds.modes} reason={draft.reason} refundMode={refundMode} onReason={draft.setReason} onMode={draft.setMode} />
       ) : null}

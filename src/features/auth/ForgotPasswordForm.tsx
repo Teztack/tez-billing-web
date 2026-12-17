@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import type { FormEvent } from "react";
-import { Button, ErrorState, Field } from "@/components/ui";
+import { Mail } from "@/assets/icons";
+import { AUTH_LINK, AuthPanel } from "@/components/layout/AuthPanel";
+import { Button, ErrorState, Field, SuccessNotice } from "@/components/ui";
 import { useRequestPasswordReset } from "@/hooks/use-session";
 import { ApiError } from "@/lib/api-client";
 
@@ -12,6 +14,12 @@ import { ApiError } from "@/lib/api-client";
 */
 
 const HTTP_TOO_MANY = 429;
+
+const BackToSignIn = () => (
+  <Link href="/login" className={AUTH_LINK}>
+    Back to sign in
+  </Link>
+);
 
 export function ForgotPasswordForm() {
   const ask = useRequestPasswordReset();
@@ -25,37 +33,29 @@ export function ForgotPasswordForm() {
 
   if (ask.isSuccess) {
     return (
-      <section className="flex max-w-sm flex-col gap-4" aria-labelledby="forgot-heading">
-        <h1 id="forgot-heading" className="text-2xl font-semibold text-fg">
-          Check your email
-        </h1>
-        <p role="status" className="text-fg">
-          If there is an account for that email, we sent a link to choose a new password. It works once, for 30 minutes.
-        </p>
-        <Link href="/login" className="text-fg underline">
-          Back to sign in
-        </Link>
-      </section>
+      <AuthPanel headingId="forgot-heading" title="Check your email" footer={<BackToSignIn />}>
+        <SuccessNotice>If there is an account for that email, we sent a link to choose a new password. It works once, for 30 minutes.</SuccessNotice>
+      </AuthPanel>
     );
   }
 
   const error = ask.error instanceof ApiError ? ask.error : null;
   return (
-    <form onSubmit={onSubmit} className="flex max-w-sm flex-col gap-4" aria-labelledby="forgot-heading" noValidate>
-      <h1 id="forgot-heading" className="text-2xl font-semibold text-fg">
-        Forgot your password?
-      </h1>
-      <p className="text-fg">Enter your email and we will send you a link to choose a new one.</p>
-      <Field label="Email" name="email" type="email" autoComplete="email" isRequired />
-      {error ? (
-        <ErrorState message={error.status === HTTP_TOO_MANY ? "Too many requests. Try again in a minute." : error.message} requestId={error.requestId} />
-      ) : null}
-      <Button type="submit" isDisabled={ask.isPending}>
-        {ask.isPending ? "Sending…" : "Send the link"}
-      </Button>
-      <Link href="/login" className="text-fg underline">
-        Back to sign in
-      </Link>
-    </form>
+    <AuthPanel
+      headingId="forgot-heading"
+      title="Forgot your password?"
+      description="Enter your email and we will send you a link to choose a new one."
+      footer={<BackToSignIn />}
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-5" aria-labelledby="forgot-heading" noValidate>
+        <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@company.com" icon={Mail} isRequired />
+        {error ? (
+          <ErrorState message={error.status === HTTP_TOO_MANY ? "Too many requests. Try again in a minute." : error.message} requestId={error.requestId} />
+        ) : null}
+        <Button type="submit" isLoading={ask.isPending} isFullWidth>
+          {ask.isPending ? "Sending…" : "Send the link"}
+        </Button>
+      </form>
+    </AuthPanel>
   );
 }

@@ -5,6 +5,8 @@
     "src/**/*.test.{ts,tsx}",
     "e2e/**/*.ts",
     "tez.config.ts",
+    "src/components/ui/index.ts",
+    "src/assets/icons.ts",
     "src/components/charts/BarChart.tsx",
     "src/components/map/MapView.tsx"
   ],

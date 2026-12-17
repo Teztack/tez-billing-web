@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Button, cx } from "@/components/ui";
 import { publicEnv } from "@/config/env";
 import { tenantSiteUrl } from "@/lib/tenant-host";
 
@@ -22,34 +23,45 @@ export function FindStore() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex w-full max-w-md flex-col gap-2" aria-label="Find your store" noValidate>
+    <form onSubmit={onSubmit} className="flex w-full max-w-md flex-col gap-1.5" aria-label="Find your store" noValidate>
       <label htmlFor="store-slug" className="text-sm font-medium text-fg">
-        Your store&apos;s address
+        Your store’s address
       </label>
-      <div className="flex overflow-hidden rounded-lg border border-line bg-surface shadow-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
-        <input
-          id="store-slug"
-          value={slug}
-          onChange={(e) => {
-            setSlug(e.target.value);
-            setError(undefined);
-          }}
-          placeholder="your-store"
-          autoComplete="off"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "store-slug-error" : undefined}
-          className="min-h-11 min-w-0 flex-1 px-3 text-fg outline-none"
-        />
-        <span className="flex items-center pr-2 text-sm text-muted">.{domain}</span>
-        <button type="submit" className="bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent/90">
-          Sign in
-        </button>
+      <div className="flex gap-2">
+        <div
+          className={cx(
+            "flex min-h-11 flex-1 items-center rounded-control border bg-surface-raised shadow-card transition-[border-color,box-shadow] duration-150 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent-soft",
+            error ? "border-danger" : "border-line-strong",
+          )}
+        >
+          <input
+            id="store-slug"
+            value={slug}
+            onChange={(e) => {
+              setSlug(e.target.value);
+              setError(undefined);
+            }}
+            placeholder="your-store"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "store-slug-error" : "store-slug-hint"}
+            className="min-w-0 flex-1 bg-transparent px-3 text-sm text-fg outline-none placeholder:text-subtle"
+          />
+          <span className="pr-3 text-sm text-subtle">.{domain}</span>
+        </div>
+        <Button type="submit">Sign in</Button>
       </div>
       {error ? (
-        <p id="store-slug-error" className="text-sm text-danger">
+        <p id="store-slug-error" className="text-xs font-medium text-danger">
           {error}
         </p>
-      ) : null}
+      ) : (
+        <p id="store-slug-hint" className="text-xs text-subtle">
+          The name in your store’s web address, e.g. acme
+        </p>
+      )}
     </form>
   );
 }

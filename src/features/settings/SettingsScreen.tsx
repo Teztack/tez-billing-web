@@ -1,20 +1,31 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { StoreSettings } from "@/api/retail.types";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Button, Card, ErrorState, Spinner, TextInput } from "@/components/ui";
-import { inputClass } from "@/components/ui/TextInput";
-import { ReturnPolicySettings } from "./ReturnPolicySettings";
-import { WebsiteSettings } from "./WebsiteSettings";
+import { SettingsIcon } from "@/assets/icons";
+import { Button, Card, EmptyState, ErrorState, PageHeader, Select, Spinner, SuccessNotice, Tabs, TextInput } from "@/components/ui";
 import { useMe, useSetPin, useStoreSettings } from "@/hooks/use-billing";
 import { useUpdateSettings } from "@/hooks/use-store-admin";
+import { ApiError } from "@/lib/api-client";
 import { canManage, parsePercent, percentText, ROLE_LABEL } from "@/lib/retail";
+import { ReturnPolicySettings } from "./ReturnPolicySettings";
+import { WebsiteSettings } from "./WebsiteSettings";
 
 /*
-  Store settings (owners / managers): what the invoice prints, GST pricing
-  mode, invoice series and discount limits per role; and my approval PIN.
+  Store settings (owners / managers), one section per tab (?tab=…, so a link opens the right one): what the
+  invoice prints, GST pricing mode, invoice series and discount limits; the return policy; the website; and
+  my approval PIN. Each tab has one form and one save button.
 */
+
+const TABS = [
+  { key: "store", label: "Store and GST" },
+  { key: "returns", label: "Return policy" },
+  { key: "website", label: "Website" },
+  { key: "pin", label: "Approval PIN" },
+] as const;
+
+type TabKey = (typeof TABS)[number]["key"];
 
 type Form = Record<"legalName" | "gstin" | "stateCode" | "address" | "phone" | "invoicePrefix" | "cashierMax" | "managerMax", string> & {
   pricingMode: StoreSettings["pricingMode"];
@@ -48,7 +59,7 @@ function toPatch(f: Form): Partial<StoreSettings> {
   };
 }
 
-function SettingsForm({ slug, initial }: { slug: string; initial: StoreSettings }) {
+function StoreForm({ slug, initial }: { slug: string; initial: StoreSettings }) {
   const update = useUpdateSettings(slug);
   const [form, setForm] = useState(() => toForm(initial));
   const field = (key: Exclude<keyof Form, "pricingMode">, label: string, hint?: string) => (
@@ -59,80 +70,80 @@ function SettingsForm({ slug, initial }: { slug: string; initial: StoreSettings 
     update.mutate(toPatch(form));
   }
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2" aria-label="Store settings">
-      {field("legalName", "Business name on invoices")}
-      {field("gstin", "GSTIN", "15 characters, e.g. 33AAACB1234C1Z5")}
-      {field("stateCode", "GST state code", "Two digits, e.g. 33 for Tamil Nadu")}
-      {field("phone", "Phone")}
-      {field("address", "Address")}
-      {field("invoicePrefix", "Invoice prefix", "Up to 4 letters: KRM → KRM/25-26/000001")}
-      {field("cashierMax", "Cashier discount limit (%)")}
-      {field("managerMax", "Manager discount limit (%)")}
-      <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium text-muted">Prices on tags</span>
-        <select
-          value={form.pricingMode}
-          onChange={(e) => setForm((f) => ({ ...f, pricingMode: e.target.value as Form["pricingMode"] }))}
-          className={inputClass}
-        >
+    <Card as="section" title="Store and GST" description="What the invoice prints, how prices include GST, the invoice series and discount limits.">
+      <form onSubmit={onSubmit} className="grid gap-5 sm:grid-cols-2" aria-label="Store and GST">
+        {field("legalName", "Business name on invoices")}
+        {field("gstin", "GSTIN", "15 characters, e.g. 33AAACB1234C1Z5")}
+        {field("stateCode", "GST state code", "Two digits, e.g. 33 for Tamil Nadu")}
+        {field("phone", "Phone")}
+        {field("address", "Address")}
+        {field("invoicePrefix", "Invoice prefix", "Up to 4 letters: KRM → KRM/25-26/000001")}
+        {field("cashierMax", "Cashier discount limit (%)")}
+        {field("managerMax", "Manager discount limit (%)")}
+        <Select label="Prices on tags" value={form.pricingMode} onChange={(v) => setForm((f) => ({ ...f, pricingMode: v as Form["pricingMode"] }))}>
           <option value="inclusive">Include GST (usual for clothing)</option>
           <option value="exclusive">GST added on top</option>
-        </select>
-      </label>
-      <div className="flex items-end gap-2 sm:col-span-2">
-        <Button type="submit" isDisabled={update.isPending}>
-          {update.isPending ? "Saving…" : "Save settings"}
-        </Button>
-        {update.isSuccess ? (
-          <p role="status" className="text-fg">
-            Saved.
-          </p>
-        ) : null}
-      </div>
-      {update.error ? <ErrorState message={update.error.message} /> : null}
-    </form>
+        </Select>
+        <div className="flex flex-col gap-4 sm:col-span-2">
+          {update.isSuccess ? <SuccessNotice>Store settings saved.</SuccessNotice> : null}
+          {update.error ? (
+            <ErrorState message={update.error.message} requestId={update.error instanceof ApiError ? update.error.requestId : undefined} />
+          ) : null}
+          <div>
+            <Button type="submit" isLoading={update.isPending}>
+              {update.isPending ? "Saving…" : "Save settings"}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </Card>
   );
 }
+
+const PIN = /^\d{4,8}$/;
 
 function PinForm({ slug }: { slug: string }) {
   const setPin = useSetPin(slug);
   const [pin, setPinText] = useState("");
   return (
-    <div className="flex items-end gap-2">
-      <TextInput
-        className="flex-1"
-        label="My approval PIN (4–8 digits)"
-        type="password"
-        inputMode="numeric"
-        value={pin}
-        onChange={setPinText}
-        hint="Typed at the counter to approve a discount above a cashier's limit"
-      />
-      <Button isDisabled={!/^\d{4,8}$/.test(pin) || setPin.isPending} onPress={() => setPin.mutate(pin, { onSuccess: () => setPinText("") })}>
-        Set PIN
-      </Button>
-      {setPin.isSuccess ? (
-        <p role="status" className="text-fg">
-          PIN set.
-        </p>
-      ) : null}
-    </div>
+    <Card as="section" title="Approval PIN" description="Your PIN approves a discount above a cashier’s limit at the counter.">
+      <div className="flex max-w-md flex-col gap-4">
+        <TextInput
+          label="My approval PIN (4–8 digits)"
+          type="password"
+          inputMode="numeric"
+          autoComplete="new-password"
+          value={pin}
+          onChange={setPinText}
+          hint="Typed at the counter to approve a discount above a cashier’s limit"
+        />
+        {setPin.isSuccess ? <SuccessNotice>PIN set. Use it at the counter from now on.</SuccessNotice> : null}
+        {setPin.error ? <ErrorState message={setPin.error.message} /> : null}
+        <div>
+          <Button isDisabled={!PIN.test(pin)} isLoading={setPin.isPending} onPress={() => setPin.mutate(pin, { onSuccess: () => setPinText("") })}>
+            {setPin.isPending ? "Saving…" : "Set PIN"}
+          </Button>
+        </div>
+      </div>
+    </Card>
   );
 }
 
-/** What owners and managers can change: store and GST, the website, their approval PIN. */
+const tabOf = (value: string | null): TabKey => TABS.find((t) => t.key === value)?.key ?? "store";
+
+/** What owners and managers can change, one tab at a time. */
 function ManagerSettings({ slug, settings }: { slug: string; settings: StoreSettings }) {
+  const tab = tabOf(useSearchParams().get("tab"));
   return (
-    <>
-      <Card as="section" title="Store and GST" description="What the invoice prints, how prices include GST, the invoice series and discount limits.">
-        <SettingsForm slug={slug} initial={settings} />
-      </Card>
-      <ReturnPolicySettings slug={slug} initial={settings} />
-      <WebsiteSettings slug={slug} />
-      <Card as="section" title="Discount approval" description="Your PIN approves a discount above a cashier's limit at the counter.">
-        <PinForm slug={slug} />
-      </Card>
-    </>
+    <div className="flex flex-col gap-8">
+      <Tabs label="Settings sections" current={tab} tabs={TABS.map((t) => ({ ...t, href: t.key === "store" ? "/settings" : `/settings?tab=${t.key}` }))} />
+      <div className="max-w-3xl">
+        {tab === "store" ? <StoreForm slug={slug} initial={settings} /> : null}
+        {tab === "returns" ? <ReturnPolicySettings slug={slug} initial={settings} /> : null}
+        {tab === "website" ? <WebsiteSettings slug={slug} /> : null}
+        {tab === "pin" ? <PinForm slug={slug} /> : null}
+      </div>
+    </div>
   );
 }
 
@@ -141,20 +152,16 @@ export function SettingsScreen({ slug }: { slug: string }) {
   const me = useMe(slug);
   if (settings.isPending || me.isPending) return <Spinner label="Loading settings" />;
   if (!settings.data || !me.data) return <ErrorState message={(settings.error ?? me.error)?.message ?? "Could not load settings"} />;
-  const canEdit = canManage(me.data.role);
   return (
-    <section aria-labelledby="settings-heading" className="flex max-w-4xl flex-col gap-4">
-      <PageHeader
-        titleId="settings-heading"
-        title="Settings"
-        description={`Signed in as ${me.data.name} (${ROLE_LABEL[me.data.role]})`}
-        crumbs={[{ label: "Settings" }]}
-      />
-      {canEdit ? (
+    <div>
+      <PageHeader title="Settings" description={`Signed in as ${me.data.name} (${ROLE_LABEL[me.data.role]})`} />
+      {canManage(me.data.role) ? (
         <ManagerSettings slug={slug} settings={settings.data} />
       ) : (
-        <p className="text-sm text-fg">Only owners and managers can change store settings.</p>
+        <EmptyState title="Only owners and managers can change settings" icon={SettingsIcon}>
+          Ask the store owner to change the invoice details, return policy or website.
+        </EmptyState>
       )}
-    </section>
+    </div>
   );
 }

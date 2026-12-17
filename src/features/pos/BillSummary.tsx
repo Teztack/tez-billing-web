@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { Discount, Quote } from "@/api/retail.types";
-import { inputClass } from "@/components/ui/TextInput";
+import { AlertIcon } from "@/assets/icons";
+import { inputClass } from "@/components/ui";
 import { formatPercent, parsePercent, parseRupees, percentText, rupeesText } from "@/lib/retail";
 
 /*
@@ -25,7 +26,7 @@ function BillDiscountInput({ initial, onChange }: { initial?: Discount; onChange
   }
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-xs font-medium text-muted">Bill discount</legend>
+      <legend className="mb-1.5 text-sm font-medium text-fg">Bill discount</legend>
       <div className="flex gap-2">
         <label className="flex-1">
           <span className="sr-only">Bill discount amount</span>
@@ -53,9 +54,12 @@ export function BillSummary({ quote, billDiscount, onBillDiscount }: BillSummary
   return (
     <div className="flex flex-col gap-2">
       <BillDiscountInput initial={billDiscount} onChange={onBillDiscount} />
-      {quote && quote.discountMinor > 0 ? <p className="text-xs text-muted">Total discount on this bill: {formatPercent(quote.discountBp)}</p> : null}
+      {quote && quote.discountMinor > 0 ? (
+        <p className="text-xs text-subtle tabular-nums">Total discount on this bill: {formatPercent(quote.discountBp)}</p>
+      ) : null}
       {quote?.needsApproval ? (
-        <p role="alert" className="rounded-lg border border-danger p-2 text-sm text-danger">
+        <p role="alert" className="flex gap-2 rounded-control border border-line-strong bg-warning-soft p-3 text-sm font-medium text-warning">
+          <AlertIcon aria-hidden className="mt-0.5 size-4" />
           This discount is above your limit: a manager enters their PIN below to save the bill.
         </p>
       ) : null}

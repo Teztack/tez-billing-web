@@ -1,70 +1,79 @@
 "use client";
 
-import { useState } from "react";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { ErrorState } from "@/components/ui";
+import { ReportsIcon } from "@/assets/icons";
+import { EmptyState, ErrorState, PageHeader } from "@/components/ui";
 import { useTenant } from "@/context/tenant-context";
 import { useSummary } from "@/hooks/use-reports";
+import { useUrlState } from "@/hooks/use-url-state";
 import { ApiError } from "@/lib/api-client";
-import { rangeFor, rangeLabel, todayIn, type Preset, type Range } from "@/lib/report-dates";
+import { PRESETS, rangeFor, rangeLabel, todayIn, type Preset, type Range } from "@/lib/report-dates";
 import { DiscountsCard, PaymentsCard, ReturnsCard, TopItemsCard } from "./BreakdownSection";
 import { GstCard } from "./GstCard";
 import { PeriodPicker } from "./PeriodPicker";
 import { SalesTrend, SummaryTiles } from "./SummarySection";
 
 /*
-  The owner's dashboard: pick a period (in the store's timezone), then the
-  headline numbers, the daily trend, and the breakdowns. Owners and managers only.
+  The owner's dashboard: pick a period (in the store's timezone; kept in the URL so a view can be shared),
+  then the headline numbers, the daily trend, and the breakdowns. Owners and managers only.
 */
 
 const FORBIDDEN = 403;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DEFAULTS = { period: "thisMonth", from: "", to: "" };
+
+const isPreset = (value: string): value is Preset => PRESETS.some((p) => p.value === value);
+
+function usePeriod(timezone: string) {
+  const url = useUrlState(DEFAULTS);
+  const period = url.get("period");
+  const from = url.get("from");
+  const to = url.get("to");
+  const isCustom = period === "custom" && DATE.test(from) && DATE.test(to);
+  const preset: Preset | "custom" = isCustom ? "custom" : isPreset(period) ? period : "thisMonth";
+  const range: Range = isCustom ? { from, to } : rangeFor(preset as Preset, todayIn(timezone));
+  return {
+    preset,
+    range,
+    onPreset: (p: Preset) => url.set({ period: p, from: "", to: "" }),
+    onCustom: (r: Range) => url.set({ period: "custom", from: r.from, to: r.to }),
+  };
+}
 
 export function ReportsScreen({ slug }: { slug: string }) {
   const site = useTenant();
-  const [preset, setPreset] = useState<Preset | "custom">("thisMonth");
-  const [range, setRange] = useState<Range>(() => rangeFor("thisMonth", todayIn(site.timezone)));
+  const period = usePeriod(site.timezone);
+  const { range } = period;
   const summary = useSummary(slug, range);
-
-  const picker = (
-    <PeriodPicker
-      preset={preset}
-      range={range}
-      onPreset={(p) => {
-        setPreset(p);
-        setRange(rangeFor(p, todayIn(site.timezone)));
-      }}
-      onCustom={(r) => {
-        setPreset("custom");
-        setRange(r);
-      }}
-    />
-  );
 
   if (summary.error instanceof ApiError && summary.error.status === FORBIDDEN) {
     return (
       <div>
-        <PageHeader title="Reports" crumbs={[{ label: "Reports" }]} />
-        <ErrorState message="Reports are for owners and managers." />
+        <PageHeader title="Reports" />
+        <EmptyState title="Reports are for owners and managers" icon={ReportsIcon}>
+          Ask the store owner if you need sales figures.
+        </EmptyState>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader title="Reports" description={`${rangeLabel(range)} · figures in the store's timezone`} crumbs={[{ label: "Reports" }]} />
-      {picker}
-      {summary.error ? (
-        <ErrorState message={summary.error.message} requestId={summary.error instanceof ApiError ? summary.error.requestId : undefined} />
-      ) : null}
-      <SummaryTiles slug={slug} range={range} />
-      <SalesTrend slug={slug} range={range} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <TopItemsCard slug={slug} range={range} />
-        <PaymentsCard slug={slug} range={range} />
-        <ReturnsCard slug={slug} range={range} />
-        <DiscountsCard slug={slug} range={range} />
+    <div>
+      <PageHeader title="Reports" description={`${rangeLabel(range)} · figures in the store’s timezone`} />
+      <div className="flex flex-col gap-8">
+        <PeriodPicker preset={period.preset} range={range} onPreset={period.onPreset} onCustom={period.onCustom} />
+        {summary.error ? (
+          <ErrorState message={summary.error.message} requestId={summary.error instanceof ApiError ? summary.error.requestId : undefined} />
+        ) : null}
+        <SummaryTiles slug={slug} range={range} />
+        <SalesTrend slug={slug} range={range} />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <TopItemsCard slug={slug} range={range} />
+          <PaymentsCard slug={slug} range={range} />
+          <ReturnsCard slug={slug} range={range} />
+          <DiscountsCard slug={slug} range={range} />
+        </div>
+        <GstCard slug={slug} range={range} />
       </div>
-      <GstCard slug={slug} range={range} />
     </div>
   );
 }

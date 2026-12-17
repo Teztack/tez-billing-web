@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { Bill, StoreSettings } from "@/api/retail.types";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Button, Card, ErrorState, Spinner, TextInput } from "@/components/ui";
 import { DeleteIcon, PrintIcon } from "@/assets/icons";
-import { inputClass } from "@/components/ui/TextInput";
+import { Button, Card, ErrorState, PageHeader, Select, Spinner, StatusBadge, TextInput } from "@/components/ui";
 import { InvoiceDocument } from "@/features/shared/invoice/InvoiceDocument";
 import { invoiceFromBill } from "@/features/shared/invoice/invoice-view";
 import { useBill, useMe, useStoreSettings } from "@/hooks/use-billing";
@@ -14,6 +12,7 @@ import { ApiError } from "@/lib/api-client";
 import { canManage } from "@/lib/retail";
 
 const STATUS_TEXT: Record<string, string> = { final: "Saved", held: "Held", cancelled: "Cancelled" };
+const STATUS_TONE: Record<string, string> = { final: "active", held: "waiting", cancelled: "closed" };
 
 /*
   One bill: the printable invoice, print on A4 or thermal, and (managers) cancel
@@ -27,13 +26,39 @@ const MIN_REASON = 3;
 function CancelForm({ slug, billId }: { slug: string; billId: string }) {
   const cancel = useCancelBill(slug);
   const [reason, setReason] = useState("");
+  const [isConfirming, setIsConfirming] = useState(false);
   return (
     <Card as="section" title="Cancel this bill" description="Stock and credit are reversed; the invoice number is kept, marked cancelled." className="no-print">
-      <div className="flex items-end gap-2">
-        <TextInput className="flex-1" label="Reason for cancelling" value={reason} onChange={setReason} error={cancel.error?.message} />
-        <Button variant="secondary" isDisabled={reason.trim().length < MIN_REASON || cancel.isPending} onPress={() => cancel.mutate({ id: billId, reason })}>
-          <DeleteIcon aria-hidden="true" /> Cancel bill
-        </Button>
+      <div className="flex flex-col gap-4">
+        <TextInput
+          label="Reason for cancelling"
+          value={reason}
+          onChange={setReason}
+          error={cancel.error?.message}
+          hint="At least 3 characters, e.g. “Customer changed mind”."
+        />
+        {isConfirming ? (
+          <div
+            role="alert"
+            className="flex flex-col gap-3 rounded-control border border-line-strong bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <p className="text-sm text-danger">This can’t be undone. Cancel the bill?</p>
+            <div className="flex gap-2">
+              <Button variant="secondary" size="sm" onPress={() => setIsConfirming(false)}>
+                Keep the bill
+              </Button>
+              <Button variant="danger" size="sm" icon={DeleteIcon} isLoading={cancel.isPending} onPress={() => cancel.mutate({ id: billId, reason })}>
+                {cancel.isPending ? "Cancelling…" : "Yes, cancel it"}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <Button variant="danger" icon={DeleteIcon} isDisabled={reason.trim().length < MIN_REASON} onPress={() => setIsConfirming(true)}>
+              Cancel bill
+            </Button>
+          </div>
+        )}
       </div>
     </Card>
   );
@@ -42,15 +67,12 @@ function CancelForm({ slug, billId }: { slug: string; billId: string }) {
 function PrintActions({ paper, onPaper }: { paper: Paper; onPaper: (paper: Paper) => void }) {
   return (
     <>
-      <label className="flex items-center gap-2 text-sm text-muted">
-        Paper
-        <select value={paper} onChange={(e) => onPaper(e.target.value as Paper)} className={`${inputClass} w-40`}>
-          <option value="thermal">Thermal 80 mm</option>
-          <option value="a4">A4</option>
-        </select>
-      </label>
-      <Button onPress={() => window.print()}>
-        <PrintIcon aria-hidden="true" /> Print
+      <Select label="Paper" value={paper} onChange={(v) => onPaper(v as Paper)} className="w-44">
+        <option value="thermal">Thermal 80&nbsp;mm</option>
+        <option value="a4">A4</option>
+      </Select>
+      <Button icon={PrintIcon} className="self-end" onPress={() => window.print()}>
+        Print
       </Button>
     </>
   );
@@ -70,11 +92,16 @@ function LoadedInvoice({ slug, bill, store, storeName, canCancel }: LoadedProps)
     <div className={`paper-${paper}`}>
       <PageHeader
         title={bill.invoiceNumber ?? "Held bill"}
-        description={`${STATUS_TEXT[bill.status] ?? bill.status} · ${bill.counter}`}
-        crumbs={[{ label: "Bills", href: "/bills" }, { label: bill.invoiceNumber ?? "Held bill" }]}
+        back={{ href: "/bills", label: "Bills" }}
+        description={
+          <span className="flex items-center gap-2">
+            <StatusBadge status={STATUS_TONE[bill.status] ?? bill.status} label={STATUS_TEXT[bill.status] ?? bill.status} />
+            Counter {bill.counter}
+          </span>
+        }
         actions={<PrintActions paper={paper} onPaper={setPaper} />}
       />
-      <div className="mx-auto flex max-w-3xl flex-col gap-4">
+      <div className="flex max-w-3xl flex-col gap-10">
         <InvoiceDocument view={invoiceFromBill(bill)} store={store} storeName={storeName} />
         {canCancel && bill.status === "final" ? <CancelForm slug={slug} billId={bill.id} /> : null}
       </div>

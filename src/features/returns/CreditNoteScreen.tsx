@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import type { CreditNote } from "@/api/account/returns.api";
 import type { StoreSettings } from "@/api/retail.types";
-import { PrintIcon } from "@/assets/icons";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Button, ErrorState, Spinner } from "@/components/ui";
+import { BillingIcon, PrintIcon } from "@/assets/icons";
+import { Button, ErrorState, LinkButton, PageHeader, Spinner } from "@/components/ui";
 import { useStoreSettings } from "@/hooks/use-billing";
 import { useCreditNote } from "@/hooks/use-returns";
 import { formatInr } from "@/lib/retail";
@@ -19,9 +17,9 @@ import { REFUND_LABEL, reasonLabel } from "./return-labels";
 
 function Row({ label, value, isStrong }: { label: string; value: string; isStrong?: boolean }) {
   return (
-    <div className={`flex justify-between ${isStrong ? "border-t border-line pt-1.5 text-sm font-bold text-fg" : "text-muted"}`}>
+    <div className={`flex justify-between ${isStrong ? "border-t border-line pt-1.5 text-sm font-semibold text-fg" : "text-muted"}`}>
       <dt>{label}</dt>
-      <dd className={isStrong ? "" : "text-fg"}>{value}</dd>
+      <dd className={isStrong ? "tabular-nums" : "text-fg tabular-nums"}>{value}</dd>
     </div>
   );
 }
@@ -35,9 +33,12 @@ function CreditNoteDocument({ note, store, storeName }: { note: CreditNote; stor
           ["SGST", note.sgstMinor],
         ] as const);
   return (
-    <article aria-label={`Credit note ${note.number}`} className="invoice flex flex-col gap-4 rounded-card border border-line bg-surface p-6 text-fg shadow-sm">
+    <article
+      aria-label={`Credit note ${note.number}`}
+      className="invoice flex flex-col gap-4 rounded-card border border-line bg-surface-raised p-6 text-fg shadow-card"
+    >
       <div>
-        <p className="text-2xl font-bold tracking-tight">CREDIT NOTE</p>
+        <p className="text-2xl font-semibold tracking-tight">CREDIT NOTE</p>
         <p className="text-xs text-muted">
           No. <span className="font-medium text-fg">{note.number}</span> ·{" "}
           {new Date(note.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
@@ -70,16 +71,13 @@ export function CreditNoteScreen({ slug, id, storeName }: { slug: string; id: st
   if (!note.data || !store.data) return <ErrorState message={(note.error ?? store.error)?.message ?? "Not found"} />;
   const actions = (
     <>
-      <Button variant="secondary" onPress={() => window.print()}>
-        <PrintIcon aria-hidden="true" /> Print
+      <Button variant="secondary" icon={PrintIcon} onPress={() => window.print()}>
+        Print
       </Button>
       {note.data.balanceMinor > 0 ? (
-        <Link
-          href={`/pos?creditNote=${encodeURIComponent(note.data.number)}`}
-          className="inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent/90"
-        >
+        <LinkButton href={`/pos?creditNote=${encodeURIComponent(note.data.number)}`} variant="primary" icon={BillingIcon}>
           Use for exchange
-        </Link>
+        </LinkButton>
       ) : null}
     </>
   );
@@ -88,10 +86,10 @@ export function CreditNoteScreen({ slug, id, storeName }: { slug: string; id: st
       <PageHeader
         title={note.data.number}
         description={`Credit note · ${formatInr(note.data.totalMinor)}`}
-        crumbs={[{ label: "Returns", href: "/returns" }, { label: note.data.number }]}
+        back={{ href: "/returns", label: "Returns" }}
         actions={actions}
       />
-      <div className="mx-auto max-w-3xl">
+      <div className="max-w-3xl">
         <CreditNoteDocument note={note.data} store={store.data} storeName={storeName} />
       </div>
     </div>

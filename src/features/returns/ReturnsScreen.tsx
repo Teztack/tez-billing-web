@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Card, EmptyState, Spinner } from "@/components/ui";
+import { ReturnsIcon } from "@/assets/icons";
+import { Card, EmptyState, List, ListRow, PageHeader, SectionHeader, Spinner } from "@/components/ui";
 import { useCreditNotes } from "@/hooks/use-returns";
 import { formatInr } from "@/lib/retail";
 import { FindBill } from "./FindBill";
@@ -19,21 +18,25 @@ import { ReturnForm } from "./ReturnForm";
 function RecentNotes({ slug }: { slug: string }) {
   const { data, isPending } = useCreditNotes(slug);
   if (isPending) return <Spinner label="Loading credit notes" />;
-  if (!data || data.length === 0) return <EmptyState title="No returns yet" />;
+  if (!data || data.length === 0) {
+    return (
+      <EmptyState title="No returns yet" icon={ReturnsIcon}>
+        Credit notes you issue appear here, ready to print or use for an exchange.
+      </EmptyState>
+    );
+  }
   return (
-    <ul className="flex flex-col divide-y divide-line">
+    <List label="Recent credit notes">
       {data.map((n) => (
-        <li key={n.id} className="py-2 first:pt-0 last:pb-0">
-          <Link href={`/returns/${n.id}`} className="flex justify-between gap-2 text-sm hover:underline">
-            <span className="font-medium text-fg">{n.number}</span>
-            <span className="text-muted">
-              {REFUND_LABEL[n.refundMode]} · {formatInr(n.totalMinor)}
-              {n.balanceMinor > 0 ? ` · ${formatInr(n.balanceMinor)} left` : ""}
-            </span>
-          </Link>
-        </li>
+        <ListRow
+          key={n.id}
+          href={`/returns/${n.id}`}
+          title={n.number}
+          meta={`${REFUND_LABEL[n.refundMode]}${n.balanceMinor > 0 ? ` · ${formatInr(n.balanceMinor)} left` : ""}`}
+          trailing={<span className="text-sm font-medium text-fg tabular-nums">{formatInr(n.totalMinor)}</span>}
+        />
       ))}
-    </ul>
+    </List>
   );
 }
 
@@ -42,21 +45,18 @@ export function ReturnsScreen({ slug }: { slug: string }) {
   const [billId, setBillId] = useState<string | null>(null);
   return (
     <div>
-      <PageHeader
-        title="Returns and exchanges"
-        description="Find the bill, choose what comes back, refund it or give a credit note for an exchange."
-        crumbs={[{ label: "Returns" }]}
-      />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      <PageHeader title="Returns and exchanges" description="Find the bill, choose what comes back, refund it or give a credit note for an exchange." />
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-8">
         <Card as="section" title="Return items" description="Scan or type the invoice number, or the customer's phone.">
           <div className="flex flex-col gap-4">
             <FindBill slug={slug} onPick={setBillId} />
             {billId ? <ReturnForm key={billId} slug={slug} billId={billId} onDone={(id) => router.push(`/returns/${id}`)} /> : null}
           </div>
         </Card>
-        <Card as="section" title="Recent credit notes" description="Open one to print it or use it for an exchange.">
+        <section aria-labelledby="recent-notes-heading">
+          <SectionHeader id="recent-notes-heading" title="Recent credit notes" description="Open one to print it or use it for an exchange." />
           <RecentNotes slug={slug} />
-        </Card>
+        </section>
       </div>
     </div>
   );

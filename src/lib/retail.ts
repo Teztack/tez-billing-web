@@ -59,9 +59,6 @@ export const formatPercent = (bp: number): string => `${percentText(bp)}%`;
 /** 129950 → "1299.50" (for an input box) */
 export const rupeesText = (paise: number): string => (paise / PAISE_PER_RUPEE).toFixed(MAX_DECIMALS);
 
-/** 500 (basis points of GST) → "5%" */
-export const formatRate = formatPercent;
-
 export type Role = "owner" | "admin" | "member";
 
 /** The store's words for the account roles. */

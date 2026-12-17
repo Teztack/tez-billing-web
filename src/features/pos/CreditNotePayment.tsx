@@ -39,7 +39,7 @@ export function CreditNotePayment({ slug, entry }: { slug: string; entry: Paymen
       <TextInput
         className="flex-1"
         label="Credit note (exchange)"
-        icon={<ReturnsIcon />}
+        icon={ReturnsIcon}
         value={entry.note.number}
         onChange={(v) => {
           entry.setNoteNumber(v.toUpperCase());
@@ -51,8 +51,9 @@ export function CreditNotePayment({ slug, entry }: { slug: string; entry: Paymen
       <Button
         variant="secondary"
         size="sm"
-        className={applied ? "mb-6" : "mb-1"}
-        isDisabled={entry.note.number.trim().length < MIN_NUMBER_LENGTH || isChecking || entry.remainingMinor <= 0}
+        className={applied ? "mb-6" : "mb-0.5"}
+        isDisabled={entry.note.number.trim().length < MIN_NUMBER_LENGTH || entry.remainingMinor <= 0}
+        isLoading={isChecking}
         onPress={() => void apply()}
       >
         Apply

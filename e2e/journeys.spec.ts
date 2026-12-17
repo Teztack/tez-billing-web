@@ -12,7 +12,7 @@ test("signed-out visitors are sent to sign in, then land on the billing counter"
   await page.goto("/pos");
   await expect(page).toHaveURL(/\/login\?redirect=%2Fpos/);
   await signIn(page);
-  await expect(page.getByRole("heading", { level: 1, name: /Billing/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "New bill" })).toBeVisible();
 });
 
 test("a cashier scans an item, takes cash and gets a GST invoice", async ({ page }) => {

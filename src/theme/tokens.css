@@ -1,30 +1,58 @@
 /*
-  THE place for colours and spacing (lint refuses hex colours and fixed Tailwind
-  shades anywhere else).
+  THE place for the look: colours, radii, shadows, type (lint refuses hex colours and
+  fixed Tailwind shades anywhere else). See docs/DESIGN.md for how each token is used.
 
-  Tezretail uses the shadcn "neutral" look (store decision, 2026-12-17): no hue at
-  all — black, white and neutral greys. Light grey page, white cards, near-black
-  text and buttons. Errors are told apart by weight and border, not by red.
-  Text contrast: fg 19:1, muted 5.4:1 on white and 5.0:1 on the page (WCAG AA).
+  Tezretail keeps the tez layout and kit but its own colours (store decision, 2026-12-17):
+  neutrals only — near-black actions on white cards over a light grey page, no hue
+  outside Teztack's own pages, and always light (no dark theme). Status has no colour
+  of its own either: StatusBadge carries a word, errors an icon and a bold line.
+  Every text colour is ≥ 4.5:1 on surface and surface-raised (WCAG AA).
 
-  Theme classes: bg-page, bg-surface, bg-surface-raised, text-fg, text-muted,
-  border-line, bg-accent, text-accent-fg, text-danger.
+  Surfaces   bg-surface (page) · bg-surface-raised (cards, menus) · bg-surface-sunken (wells, table heads, hover)
+  Text       text-fg (body, headings) · text-muted (secondary) · text-subtle (meta, placeholders)
+  Lines      border-line (default) · border-line-strong (inputs, emphasis)
+  Brand      text-brand / bg-brand: Teztack's mark on Teztack's own pages only
+  Actions    bg-primary/text-primary-fg (main button) · text-accent, bg-accent-soft (links, selection, focus)
+  Status     text-success/bg-success-soft · text-warning/bg-warning-soft · text-danger/bg-danger-soft
+  Shape      rounded-card (cards, dialogs) · rounded-control (buttons, inputs, badges) · shadow-card · shadow-pop
 */
 
 @theme {
-  --color-page: #f4f4f5;
-  --color-surface: #ffffff;
-  --color-surface-raised: #f4f4f5;
+  --color-surface: #f4f4f5;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #ececee;
   --color-fg: #0a0a0a;
-  --color-muted: #646464;
+  --color-muted: #52525b;
+  --color-subtle: #63636b;
   --color-line: #e4e4e7;
-  --color-accent: #171717;
-  --color-accent-fg: #ffffff;
-  --color-danger: #0a0a0a;
-  --radius-card: 0.75rem;
+  --color-line-strong: #d4d4d8;
 
   /* Teztack brand blue: ONLY on Teztack's own pages (platform home), never in a store's
      app or site. White on it is 4.0:1 — enough for the logo and icons, not for body text. */
   --color-brand: #5170ff;
   --color-brand-fg: #ffffff;
+
+  --color-primary: #171717;
+  --color-primary-hover: #2e2e30;
+  --color-primary-fg: #ffffff;
+
+  --color-accent: #171717;
+  --color-accent-fg: #ffffff;
+  --color-accent-soft: #e9e9eb;
+
+  --color-success: #0a0a0a;
+  --color-success-soft: #f4f4f5;
+  --color-warning: #0a0a0a;
+  --color-warning-soft: #f4f4f5;
+  --color-danger: #0a0a0a;
+  --color-danger-soft: #f4f4f5;
+
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+
+  --shadow-card: 0 1px 2px 0 rgb(10 10 10 / 0.04), 0 1px 3px 0 rgb(10 10 10 / 0.04);
+  --shadow-pop: 0 4px 12px -2px rgb(10 10 10 / 0.08), 0 2px 4px -2px rgb(10 10 10 / 0.05);
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }

@@ -1,0 +1,85 @@
+/*
+  THE place for the look: colours, radii, shadows, type (lint refuses hex colours and
+  fixed Tailwind shades anywhere else). Change the brand with --color-brand, --color-primary and --color-accent
+  (and their dark values); everything else is tuned neutrals. See docs/DESIGN.md.
+
+  Every text colour is ≥ 4.5:1 on surface and surface-raised (WCAG AA) in both themes.
+
+  Surfaces   bg-surface (page) · bg-surface-raised (cards, menus) · bg-surface-sunken (wells, table heads, hover)
+  Text       text-fg (body, headings) · text-muted (secondary) · text-subtle (meta, placeholders)
+  Lines      border-line (default) · border-line-strong (inputs, emphasis)
+  Brand      text-brand / bg-brand: the logo mark only (#5170ff is under 4.5:1 with white text: not for text or buttons)
+  Actions    bg-primary/text-primary-fg (main button) · text-accent, bg-accent-soft (links, selection, focus)
+  Status     text-success/bg-success-soft · text-warning/bg-warning-soft · text-danger/bg-danger-soft
+  Shape      rounded-card (cards, dialogs) · rounded-control (buttons, inputs, badges) · shadow-card · shadow-pop
+*/
+
+@theme {
+  --color-surface: #fafafa;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #f4f4f5;
+  --color-fg: #18181b;
+  --color-muted: #52525b;
+  --color-subtle: #6b6b73;
+  --color-line: #e4e4e7;
+  --color-line-strong: #d4d4d8;
+
+  --color-brand: #5170ff;
+
+  --color-primary: #3b5bf5;
+  --color-primary-hover: #2f4de0;
+  --color-primary-fg: #ffffff;
+
+  --color-accent: #3451e0;
+  --color-accent-fg: #ffffff;
+  --color-accent-soft: #eef1ff;
+
+  --color-success: #13703d;
+  --color-success-soft: #eaf6ef;
+  --color-warning: #8f5207;
+  --color-warning-soft: #fcf4e4;
+  --color-danger: #b42323;
+  --color-danger-soft: #fcefef;
+
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+
+  --shadow-card: 0 1px 2px 0 rgb(24 24 27 / 0.04), 0 1px 3px 0 rgb(24 24 27 / 0.04);
+  --shadow-pop: 0 4px 12px -2px rgb(24 24 27 / 0.08), 0 2px 4px -2px rgb(24 24 27 / 0.05);
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-surface: #0b0b0d;
+    --color-surface-raised: #131316;
+    --color-surface-sunken: #1a1a1e;
+    --color-fg: #f4f4f5;
+    --color-muted: #a6a6ae;
+    --color-subtle: #8d8d96;
+    --color-line: #26262b;
+    --color-line-strong: #36363d;
+
+    --color-brand: #5170ff;
+
+    --color-primary: #4361f7;
+    --color-primary-hover: #3654ea;
+    --color-primary-fg: #ffffff;
+
+    --color-accent: #8ea3ff;
+    --color-accent-fg: #0b0b0d;
+    --color-accent-soft: #1a2142;
+
+    --color-success: #5fcb8f;
+    --color-success-soft: #0f2419;
+    --color-warning: #e7b45f;
+    --color-warning-soft: #2a1f0e;
+    --color-danger: #f28b8b;
+    --color-danger-soft: #2c1415;
+
+    --shadow-card: 0 0 0 0 transparent;
+    --shadow-pop: 0 8px 24px -4px rgb(0 0 0 / 0.5);
+  }
+}

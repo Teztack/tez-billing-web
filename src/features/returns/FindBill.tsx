@@ -34,7 +34,7 @@ export function FindBill({ slug, onPick }: { slug: string; onPick: (billId: stri
     <div className="flex flex-col gap-3">
       <TextInput
         label="Invoice number or customer phone"
-        icon={<SearchIcon />}
+        icon={SearchIcon}
         value={text}
         onChange={setText}
         onKeyDown={onKeyDown}
@@ -42,12 +42,16 @@ export function FindBill({ slug, onPick }: { slug: string; onPick: (billId: stri
         error={message}
       />
       {matches.length > 1 ? (
-        <ul aria-label="Matching bills" className="flex flex-col divide-y divide-line rounded-lg border border-line">
+        <ul aria-label="Matching bills" className="flex flex-col divide-y divide-line overflow-hidden rounded-control border border-line">
           {matches.map((m) => (
             <li key={m.id}>
-              <button type="button" onClick={() => onPick(m.id)} className="flex w-full justify-between gap-3 p-3 text-left text-sm hover:bg-surface-raised">
+              <button
+                type="button"
+                onClick={() => onPick(m.id)}
+                className="flex w-full justify-between gap-3 p-3 text-left text-sm transition-colors hover:bg-surface-sunken"
+              >
                 <span className="font-medium text-fg">{m.invoiceNumber}</span>
-                <span className="text-muted">
+                <span className="text-muted tabular-nums">
                   {whenText(m.finalizedAt)} · {formatInr(m.totalMinor)}
                 </span>
               </button>

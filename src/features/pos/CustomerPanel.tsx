@@ -39,8 +39,8 @@ export function CustomerPanel({ slug, phone, name, onChange }: CustomerPanelProp
   const hint = known ? `Returning customer${known.creditDueMinor > 0 ? ` · owes ${formatInr(known.creditDueMinor)}` : ""}` : undefined;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <TextInput label="Phone" icon={<PhoneIcon />} type="tel" inputMode="tel" value={phone} onChange={changePhone} hint={hint} placeholder="98765 43210" />
-      <TextInput label="Name" icon={<UserIcon />} value={name} onChange={(v) => onChange(phone, v)} placeholder="Walk-in customer" />
+      <TextInput label="Phone" icon={PhoneIcon} type="tel" inputMode="tel" value={phone} onChange={changePhone} hint={hint} placeholder="98765 43210" />
+      <TextInput label="Name" icon={UserIcon} value={name} onChange={(v) => onChange(phone, v)} placeholder="Walk-in customer" />
     </div>
   );
 }

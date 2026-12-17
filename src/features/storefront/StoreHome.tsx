@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { CatalogCard, PublicWebsite } from "@/api/public/website.api";
+import { CatalogIcon, MessageCircle } from "@/assets/icons";
+import { buttonClasses, Card, LinkButton, SectionHeader } from "@/components/ui";
 import { CatalogGrid } from "./CatalogGrid";
 import { whatsappLink } from "./storefront";
 
@@ -14,7 +16,7 @@ type Published = Extract<PublicWebsite, { isPublished: true }>;
 export function ComingSoon({ name }: { name: string }) {
   return (
     <section aria-labelledby="soon-heading" className="mx-auto flex max-w-xl flex-col items-center gap-3 py-24 text-center">
-      <h1 id="soon-heading" className="text-3xl font-bold tracking-tight text-fg">
+      <h1 id="soon-heading" className="text-3xl font-semibold text-fg">
         {name}
       </h1>
       <p className="text-muted">Our website is coming soon. Visit us in store.</p>
@@ -24,20 +26,18 @@ export function ComingSoon({ name }: { name: string }) {
 
 function Hero({ website }: { website: Published }) {
   return (
-    <section aria-labelledby="store-heading" className="rounded-card border border-line bg-surface p-8 shadow-sm md:p-12">
-      <h1 id="store-heading" className="text-3xl font-bold tracking-tight text-fg md:text-5xl">
+    <section aria-labelledby="store-heading" className="flex flex-col gap-6 py-6 sm:py-12">
+      <h1 id="store-heading" className="max-w-3xl text-4xl font-semibold text-fg sm:text-5xl">
         {website.name}
       </h1>
-      {website.tagline ? <p className="mt-3 max-w-2xl text-lg text-muted">{website.tagline}</p> : null}
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/shop" className="inline-flex min-h-11 items-center rounded-lg bg-accent px-5 font-medium text-accent-fg hover:bg-accent/90">
+      {website.tagline ? <p className="max-w-prose text-lg text-muted">{website.tagline}</p> : null}
+      <div className="flex flex-wrap gap-3">
+        <LinkButton href="/shop" variant="primary" icon={CatalogIcon}>
           Browse the shop
-        </Link>
+        </LinkButton>
         {website.whatsapp ? (
-          <a
-            href={whatsappLink(website.whatsapp, "Hi! I found you online.")}
-            className="inline-flex min-h-11 items-center rounded-lg border border-line bg-surface px-5 font-medium text-fg hover:bg-surface-raised"
-          >
+          <a href={whatsappLink(website.whatsapp, "Hi! I found you online.")} className={buttonClasses("secondary")}>
+            <MessageCircle aria-hidden className="size-4" />
             Message us on WhatsApp
           </a>
         ) : null}
@@ -53,39 +53,45 @@ function Contact({ website }: { website: Published }) {
     { label: "Directions", href: website.links.mapsUrl },
   ].filter((l): l is { label: string; href: string } => Boolean(l.href));
   return (
-    <section id="contact" aria-labelledby="contact-heading" className="grid gap-4 md:grid-cols-2">
-      <div className="rounded-card border border-line bg-surface p-6 shadow-sm">
-        <h2 id="contact-heading" className="mb-3 font-semibold text-fg">
-          Visit us
-        </h2>
-        {website.address ? <p className="whitespace-pre-line text-sm text-fg">{website.address}</p> : null}
-        {website.phone ? <p className="mt-2 text-sm text-fg">Phone: {website.phone}</p> : null}
-        {links.length > 0 ? (
-          <ul className="mt-3 flex flex-wrap gap-3 text-sm">
-            {links.map((l) => (
-              <li key={l.label}>
-                <a href={l.href} className="text-fg underline underline-offset-4" rel="noopener noreferrer" target="_blank">
-                  {l.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-      <div className="rounded-card border border-line bg-surface p-6 shadow-sm">
-        <h2 className="mb-3 font-semibold text-fg">Opening hours</h2>
-        {website.hours.length > 0 ? (
-          <dl className="grid grid-cols-2 gap-1 text-sm">
-            {website.hours.map((h) => (
-              <div key={h.days} className="contents">
-                <dt className="text-muted">{h.days}</dt>
-                <dd className="text-fg">{h.hours}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-sm text-muted">Call us for today&apos;s hours.</p>
-        )}
+    <section id="contact" aria-labelledby="contact-heading" className="scroll-mt-24">
+      <SectionHeader id="contact-heading" title="Visit us" description="Come in to try things on, or message us first." />
+      <div className="grid gap-5 md:grid-cols-2">
+        <Card>
+          <h3 className="mb-3 text-sm font-semibold text-fg">Address</h3>
+          {website.address ? <p className="text-sm whitespace-pre-line text-fg">{website.address}</p> : null}
+          {website.phone ? <p className="mt-2 text-sm text-fg tabular-nums">Phone: {website.phone}</p> : null}
+          {links.length > 0 ? (
+            <ul className="mt-4 flex flex-wrap gap-4 text-sm">
+              {links.map((l) => (
+                <li key={l.label}>
+                  <a
+                    href={l.href}
+                    className="font-medium text-accent underline underline-offset-4 hover:no-underline"
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Card>
+        <Card>
+          <h3 className="mb-3 text-sm font-semibold text-fg">Opening hours</h3>
+          {website.hours.length > 0 ? (
+            <dl className="grid grid-cols-2 gap-1.5 text-sm">
+              {website.hours.map((h) => (
+                <div key={h.days} className="contents">
+                  <dt className="text-muted">{h.days}</dt>
+                  <dd className="text-fg tabular-nums">{h.hours}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="text-sm text-muted">Call us for today’s hours.</p>
+          )}
+        </Card>
       </div>
     </section>
   );
@@ -93,25 +99,24 @@ function Contact({ website }: { website: Published }) {
 
 export function StoreHome({ website, featured }: { website: Published; featured: CatalogCard[] }) {
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-16">
       <Hero website={website} />
       {website.about ? (
-        <section aria-labelledby="about-heading" className="max-w-3xl">
-          <h2 id="about-heading" className="mb-2 text-xl font-semibold text-fg">
-            About us
-          </h2>
+        <section aria-labelledby="about-heading" className="max-w-prose">
+          <SectionHeader id="about-heading" title="About us" />
           <p className="whitespace-pre-line text-muted">{website.about}</p>
         </section>
       ) : null}
-      <section aria-labelledby="new-heading" className="flex flex-col gap-4">
-        <div className="flex items-end justify-between">
-          <h2 id="new-heading" className="text-xl font-semibold text-fg">
-            In the shop
-          </h2>
-          <Link href="/shop" className="text-sm text-fg underline underline-offset-4">
-            See everything
-          </Link>
-        </div>
+      <section aria-labelledby="new-heading">
+        <SectionHeader
+          id="new-heading"
+          title="In the shop"
+          actions={
+            <Link href="/shop" className="text-sm font-medium text-accent underline underline-offset-4 hover:no-underline">
+              See everything
+            </Link>
+          }
+        />
         <CatalogGrid cards={featured} />
       </section>
       <Contact website={website} />

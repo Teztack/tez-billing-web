@@ -1,14 +1,30 @@
 @import "tailwindcss";
 @import "../theme/tokens.css";
 
-/* Always light: black on white, whatever the device's theme */
+/* Always light: Tezretail has no dark theme (store decision), whatever the device's theme */
 html {
   color-scheme: light;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  @apply bg-surface text-fg antialiased;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  @apply bg-surface font-sans text-fg antialiased;
+  font-feature-settings: "cv11", "ss01";
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  @apply tracking-tight text-balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+::selection {
+  @apply bg-accent-soft text-fg;
 }
 
 :focus-visible {
@@ -16,9 +32,24 @@ body {
   outline-offset: 2px;
 }
 
-/* Errors have no colour of their own here: weight carries the meaning */
+/* Lucide icons: one stroke width everywhere */
+.lucide {
+  stroke-width: 1.75;
+  flex-shrink: 0;
+}
+
+/* Errors have no colour of their own here: weight (and an icon) carries the meaning */
 .text-danger {
   font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /*
@@ -30,8 +61,13 @@ body {
     display: none !important;
   }
 
+  body {
+    background: white;
+  }
+
   .invoice {
     border: none !important;
+    box-shadow: none !important;
     padding: 0 !important;
   }
 
@@ -48,14 +84,5 @@ body {
   .paper-a4 .invoice {
     width: 100%;
     font-size: 12pt;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
   }
 }
