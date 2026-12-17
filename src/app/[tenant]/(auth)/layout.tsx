@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { getSite } from "@/api/public/site.api";
+import { PoweredByTeztack } from "@/components/brand/TeztackLogo";
 import { serverEnv } from "@/config/env";
 
 const REVALIDATE_S = 60;
@@ -19,6 +20,7 @@ export default async function AuthLayout({ children, params }: { children: React
       <main id="main" className="w-full max-w-sm rounded-card border border-line bg-surface p-6 shadow-sm">
         {children}
       </main>
+      <PoweredByTeztack />
     </div>
   );
 }

@@ -23,6 +23,8 @@ export interface AppShellProps {
   nav: NavItem[];
   secondaryNav: NavItem[];
   user?: ReactNode;
+  /** A small line under the site name (e.g. the product and its maker). */
+  productLine?: ReactNode;
   children: ReactNode;
 }
 
@@ -48,18 +50,21 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
-function Logo({ siteName }: { siteName: string }) {
+function Logo({ siteName, productLine }: { siteName: string; productLine?: ReactNode }) {
   return (
-    <Link href="/pos" className="flex items-center gap-2 px-1 font-semibold text-fg">
-      <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-md bg-accent text-xs font-bold text-accent-fg">
+    <Link href="/pos" className="flex items-center gap-2 px-1 text-fg">
+      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-xs font-bold text-accent-fg">
         {siteName.slice(0, 1).toUpperCase()}
       </span>
-      {siteName}
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">{siteName}</span>
+        {productLine ? <span className="block text-xs text-muted">{productLine}</span> : null}
+      </span>
     </Link>
   );
 }
 
-export function AppShell({ siteName, nav, secondaryNav, user, children }: AppShellProps) {
+export function AppShell({ siteName, nav, secondaryNav, user, productLine, children }: AppShellProps) {
   const pathname = usePathname();
   return (
     <div className="min-h-screen bg-page md:flex">
@@ -67,7 +72,7 @@ export function AppShell({ siteName, nav, secondaryNav, user, children }: AppShe
         Skip to content
       </a>
       <aside className="no-print flex flex-col gap-4 border-b border-line bg-surface p-3 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-r md:border-b-0">
-        <Logo siteName={siteName} />
+        <Logo siteName={siteName} productLine={productLine} />
         <nav aria-label="Main" className="flex gap-1 overflow-x-auto md:flex-1 md:flex-col md:overflow-visible">
           <p className="hidden px-3 pt-2 text-xs font-medium uppercase tracking-wide text-muted md:block">Menu</p>
           {nav.map((item) => (

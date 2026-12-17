@@ -22,4 +22,9 @@
   --color-accent-fg: #ffffff;
   --color-danger: #0a0a0a;
   --radius-card: 0.75rem;
+
+  /* Teztack brand blue: ONLY on Teztack's own pages (platform home), never in a store's
+     app or site. White on it is 4.0:1 — enough for the logo and icons, not for body text. */
+  --color-brand: #5170ff;
+  --color-brand-fg: #ffffff;
 }

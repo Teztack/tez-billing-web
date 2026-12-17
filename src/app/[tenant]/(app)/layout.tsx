@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { getSite } from "@/api/public/site.api";
+import { TeztackLogo } from "@/components/brand/TeztackLogo";
 import { AppShell, type NavItem } from "@/components/layout/AppShell";
 import { BillingIcon, BillsIcon, CatalogIcon, HelpIcon, SettingsIcon } from "@/assets/icons";
 import { serverEnv } from "@/config/env";
@@ -23,7 +24,17 @@ export default async function StaffLayout({ children, params }: { children: Reac
   const { tenant } = await params;
   const site = await getSite(tenant, { baseUrl: serverEnv().API_URL, next: { revalidate: REVALIDATE_S } });
   return (
-    <AppShell siteName={site.name} nav={NAV} secondaryNav={SECONDARY_NAV} user={<UserMenu slug={tenant} />}>
+    <AppShell
+      siteName={site.name}
+      nav={NAV}
+      secondaryNav={SECONDARY_NAV}
+      user={<UserMenu slug={tenant} />}
+      productLine={
+        <span className="inline-flex items-center gap-1">
+          Tezretail by <TeztackLogo />
+        </span>
+      }
+    >
       {children}
     </AppShell>
   );
