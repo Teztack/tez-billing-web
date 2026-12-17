@@ -6,6 +6,8 @@ import {
   BillingIcon,
   BillsIcon,
   CatalogIcon,
+  DayCloseIcon,
+  ExpensesIcon,
   HelpIcon,
   PurchasesIcon,
   ReportsIcon,
@@ -29,6 +31,8 @@ const NAV: NavItem[] = [
   { href: "/stock", label: "Stock", icon: StockIcon },
   { href: "/purchases", label: "Purchases", icon: PurchasesIcon },
   { href: "/suppliers", label: "Suppliers", icon: SuppliersIcon },
+  { href: "/expenses", label: "Expenses", icon: ExpensesIcon },
+  { href: "/day-close", label: "Day close", icon: DayCloseIcon },
   { href: "/reports", label: "Reports", icon: ReportsIcon },
 ];
 

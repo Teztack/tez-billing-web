@@ -15,10 +15,12 @@ export * from "lucide-react";
 export type { LucideIcon as Icon } from "lucide-react";
 export {
   Barcode as BarcodeIcon,
+  Calculator as DayCloseIcon,
   CalendarDays as CalendarIcon,
   ChevronRight as ChevronRightIcon,
   ChartColumn as ReportsIcon,
   CircleAlert as AlertIcon,
+  Coins as ExpensesIcon,
   Factory as SuppliersIcon,
   Files as BillsIcon,
   Hash as HashIcon,
