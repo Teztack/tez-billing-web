@@ -1,15 +1,9 @@
 import type { RefundMode, ReturnReason } from "@/api/account/returns.api";
+import { RETURN_REASONS } from "@/lib/labels";
 
-/* The words the counter sees for return reasons and refund options. */
+/* The words the counter sees for return reasons and refund options (reason names live in lib/labels.ts). */
 
-export const REASONS: Array<{ value: ReturnReason; label: string }> = [
-  { value: "size_issue", label: "Size doesn't fit" },
-  { value: "defect", label: "Defect or damage" },
-  { value: "colour_mismatch", label: "Colour not as expected" },
-  { value: "not_as_expected", label: "Not as expected" },
-  { value: "changed_mind", label: "Changed mind" },
-  { value: "other", label: "Other" },
-];
+export const REASONS = RETURN_REASONS as Array<{ value: ReturnReason; label: string }>;
 
 export const REFUND_LABEL: Record<RefundMode, string> = {
   cash: "Cash back",
@@ -18,4 +12,4 @@ export const REFUND_LABEL: Record<RefundMode, string> = {
   credit_note: "Credit note (exchange)",
 };
 
-export const reasonLabel = (reason: ReturnReason): string => REASONS.find((r) => r.value === reason)?.label ?? reason;
+export { reasonLabel } from "@/lib/labels";

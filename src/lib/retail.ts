@@ -17,6 +17,23 @@ const inrFormat = new Intl.NumberFormat("en-IN", {
 /** 129900 → "₹1,299.00" (Indian digit grouping: ₹1,29,900.00 for lakhs). */
 export const formatInr = (paise: number): string => inrFormat.format(paise / PAISE_PER_RUPEE);
 
+const THOUSAND = 1000;
+const LAKH = 100_000;
+const CRORE = 10_000_000;
+const ONE_DECIMAL = 10;
+
+const compact = (value: number, unit: number, suffix: string) => `${Math.round((value / unit) * ONE_DECIMAL) / ONE_DECIMAL}${suffix}`;
+
+/** Short rupee labels for chart axes, Indian style: ₹950, ₹12K, ₹1.2L, ₹3.4Cr. */
+export function formatInrCompact(paise: number): string {
+  const rupees = Math.abs(paise / PAISE_PER_RUPEE);
+  const sign = paise < 0 ? "-" : "";
+  if (rupees >= CRORE) return `${sign}₹${compact(rupees, CRORE, "Cr")}`;
+  if (rupees >= LAKH) return `${sign}₹${compact(rupees, LAKH, "L")}`;
+  if (rupees >= THOUSAND) return `${sign}₹${compact(rupees, THOUSAND, "K")}`;
+  return `${sign}₹${Math.round(rupees)}`;
+}
+
 /** "1,299.5" → 129950; empty or invalid → null. Never uses floats for the stored value. */
 export function parseRupees(text: string): number | null {
   const cleaned = text.replace(/[₹,\s]/g, "");

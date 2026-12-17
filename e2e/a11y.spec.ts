@@ -12,6 +12,15 @@ for (const path of PAGES) {
   });
 }
 
+test("@a11y the reports dashboard has no serious accessibility problems", async ({ page }) => {
+  await page.goto("/reports");
+  await page.getByLabel("Email").fill("owner@acme.test");
+  await page.getByLabel("Password").fill("password-1234");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByText("Net sales").waitFor();
+  await expectAccessible(page);
+});
+
 test("@a11y the billing counter has no serious accessibility problems", async ({ page }) => {
   await page.goto("/pos");
   await page.getByLabel("Email").fill("owner@acme.test");

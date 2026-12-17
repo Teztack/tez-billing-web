@@ -8,6 +8,7 @@ export {
   Barcode as BarcodeIcon,
   CalendarDays as CalendarIcon,
   ChevronRight as ChevronRightIcon,
+  ChartColumn as ReportsIcon,
   CircleAlert as AlertIcon,
   Files as BillsIcon,
   Hash as HashIcon,

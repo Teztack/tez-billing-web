@@ -1,0 +1,85 @@
+import { apiPath, request } from "@/lib/api-client";
+
+/* Admin zone — reports for owners and managers. Periods are store dates (YYYY-MM-DD, inclusive). Money in paise. */
+
+export interface Range {
+  from: string;
+  to: string;
+}
+
+export interface Summary {
+  bills: number;
+  piecesSold: number;
+  grossMinor: number;
+  discountMinor: number;
+  taxableMinor: number;
+  taxMinor: number;
+  totalMinor: number;
+  creditGivenMinor: number;
+  averageBillMinor: number;
+  returns: number;
+  returnsMinor: number;
+  netSalesMinor: number;
+  costMinor: number;
+  marginMinor: number;
+}
+
+export interface DaySales {
+  date: string;
+  bills: number;
+  totalMinor: number;
+  returnsMinor: number;
+}
+
+export interface PaymentRow {
+  mode: string;
+  payments: number;
+  amountMinor: number;
+}
+
+export interface GstRow {
+  hsnCode: string;
+  rateBp: number;
+  qty: number;
+  taxableMinor: number;
+  cgstMinor: number;
+  sgstMinor: number;
+  igstMinor: number;
+  totalMinor: number;
+  returnedTaxableMinor: number;
+}
+
+export type TopBy = "style" | "category" | "size" | "color";
+
+export interface TopRow {
+  label: string;
+  qty: number;
+  totalMinor: number;
+  marginMinor: number;
+}
+
+export interface DiscountRow {
+  userId: string;
+  name: string;
+  bills: number;
+  discountedBills: number;
+  discountMinor: number;
+  approvals: number;
+}
+
+export interface ReturnReasonRow {
+  reason: string;
+  returns: number;
+  totalMinor: number;
+}
+
+const get = async <T>(slug: string, name: string, range: Range, extra = "") =>
+  (await request<{ data: T }>(apiPath(slug, "admin", `/reports/${name}?from=${range.from}&to=${range.to}${extra}`))).data;
+
+export const getSummary = (slug: string, range: Range) => get<Summary>(slug, "summary", range);
+export const getSalesByDay = (slug: string, range: Range) => get<DaySales[]>(slug, "sales-by-day", range);
+export const getPayments = (slug: string, range: Range) => get<PaymentRow[]>(slug, "payments", range);
+export const getGst = (slug: string, range: Range) => get<GstRow[]>(slug, "gst", range);
+export const getTopItems = (slug: string, range: Range, by: TopBy) => get<TopRow[]>(slug, "top-items", range, `&by=${by}&limit=10`);
+export const getDiscounts = (slug: string, range: Range) => get<DiscountRow[]>(slug, "discounts", range);
+export const getReturnReasons = (slug: string, range: Range) => get<ReturnReasonRow[]>(slug, "returns", range);

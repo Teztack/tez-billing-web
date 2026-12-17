@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { Spinner } from "@/components/ui";
 
-export type { BarDatum } from "./chart.types";
+export type { BarChartProps, BarDatum } from "./chart.types";
 
 /*
   Charts are heavy (recharts ≈ 100 kB gz): always lazy-loaded, never in the
