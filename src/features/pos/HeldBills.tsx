@@ -19,6 +19,8 @@ export function cartFromBill(bill: Bill): CartState {
     heldBillId: bill.id,
     customerPhone: bill.customer?.phone ?? "",
     customerName: bill.customer?.name ?? "",
+    customerGstin: bill.customer?.gstin ?? "",
+    salespersonUserId: bill.salespersonUserId ?? undefined,
     notes: bill.notes,
     billDiscount: bill.billDiscountKind && bill.billDiscountValue !== null ? { kind: bill.billDiscountKind, value: bill.billDiscountValue } : undefined,
     items: bill.lines.map((l) => {
@@ -40,6 +42,11 @@ export function cartFromBill(bill: Bill): CartState {
       return { item, qty: l.qty, discount };
     }),
   };
+}
+
+/** "Duplicate bill": the old bill's items, customer and discounts as a new cart that points back at it. */
+export function duplicateOf(bill: Bill): CartState {
+  return { ...cartFromBill(bill), heldBillId: undefined, sourceBillId: bill.id };
 }
 
 export function HeldBills({ slug, onResume }: { slug: string; onResume: (state: CartState) => void }) {

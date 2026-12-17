@@ -1,6 +1,19 @@
 import { apiPath, request } from "@/lib/api-client";
 import type { Paged } from "../types";
-import type { Bill, BillInput, BillSummary, CartLine, Customer, Discount, LookupItem, Quote, StoreSettings } from "../retail.types";
+import type {
+  Bill,
+  BillInput,
+  BillSummary,
+  CartLine,
+  CreditPaymentMode,
+  Customer,
+  CustomerLedger,
+  Discount,
+  LookupItem,
+  Quote,
+  StaffMember,
+  StoreSettings,
+} from "../retail.types";
 
 /* Account zone — the counter: lookups, quotes, bills, customers, store settings. */
 
@@ -30,6 +43,32 @@ export const discardHeldBill = (slug: string, id: string) => request<null>(apiPa
 
 export const findCustomer = async (slug: string, phone: string) =>
   (await request<{ data: Customer | null }>(apiPath(slug, "account", `/customers/lookup?phone=${encodeURIComponent(phone)}`))).data;
+
+export const listStaff = async (slug: string) => (await request<{ data: StaffMember[] }>(apiPath(slug, "account", "/staff"))).data;
+
+export const listCustomers = (slug: string, filter: { q?: string; hasDue?: boolean; page?: number }) => {
+  const params = new URLSearchParams({ page: String(filter.page ?? 1), pageSize: "25" });
+  if (filter.q) params.set("q", filter.q);
+  if (filter.hasDue) params.set("hasDue", "true");
+  return request<Paged<Customer>>(apiPath(slug, "account", `/customers?${params.toString()}`));
+};
+
+export const getCustomerLedger = async (slug: string, id: string) =>
+  (await request<{ data: CustomerLedger }>(apiPath(slug, "account", `/customers/${encodeURIComponent(id)}`))).data;
+
+/** The idempotency key makes a double-tapped "Record payment" count once. */
+export const receiveCreditPayment = async (
+  slug: string,
+  id: string,
+  input: { amountMinor: number; mode: CreditPaymentMode; reference?: string },
+  idempotencyKey: string,
+) =>
+  (
+    await request<{ data: Customer }>(
+      apiPath(slug, "account", `/customers/${encodeURIComponent(id)}/payments`),
+      post(input, { "idempotency-key": idempotencyKey }),
+    )
+  ).data;
 
 export const getStoreSettings = async (slug: string) => (await request<{ data: StoreSettings }>(apiPath(slug, "account", "/store/settings"))).data;
 

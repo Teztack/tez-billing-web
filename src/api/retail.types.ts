@@ -152,6 +152,8 @@ export interface BillSummary extends Totals {
   invoiceNumber: string | null;
   counter: string;
   customerId: string | null;
+  salespersonUserId?: string | null;
+  sourceBillId?: string | null;
   cashierUserId: string;
   approvedByUserId: string | null;
   placeOfSupply: string;
@@ -171,7 +173,33 @@ export interface Bill extends BillSummary {
   lines: BillLine[];
   payments: Array<{ mode: PaymentMode; amountMinor: number; reference: string }>;
   customer: Customer | null;
+  cashierName: string;
+  salespersonName: string | null;
 }
+
+export interface StaffMember {
+  userId: string;
+  name: string;
+}
+
+export interface LedgerEntry {
+  kind: "bill" | "payment";
+  id: string;
+  at: string;
+  /** bill: the invoice number; payment: cash, upi or card. */
+  label: string;
+  reference: string;
+  /** + raises what the customer owes, − lowers it. */
+  amountMinor: number;
+  isCancelled: boolean;
+}
+
+export interface CustomerLedger {
+  customer: Customer;
+  entries: LedgerEntry[];
+}
+
+export type CreditPaymentMode = "cash" | "upi" | "card";
 
 export interface StoreSettings {
   legalName: string;
@@ -198,6 +226,9 @@ export interface BillInput {
   heldBillId?: string;
   customer?: { phone: string; name?: string; gstin?: string; stateCode?: string };
   counter?: string;
+  salespersonUserId?: string;
+  /** The bill this one copies ("Duplicate bill"). */
+  sourceBillId?: string;
   notes?: string;
   payments?: Payment[];
   /** A manager's PIN when the discount is over the cashier's limit. */

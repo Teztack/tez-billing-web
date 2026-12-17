@@ -1,5 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { PASSWORD, RESET_TOKEN, SITES, USERS } from "./data";
+import { customerHandlers } from "./customers-handlers";
 import { retailHandlers } from "./retail-handlers";
 import { reportsHandlers } from "./reports-handlers";
 import { returnsHandlers } from "./returns-handlers";
@@ -109,4 +110,13 @@ const supportHandlers = [
   ),
 ];
 
-export const handlers = [...publicHandlers, ...authHandlers, ...supportHandlers, ...retailHandlers, ...websiteHandlers, ...returnsHandlers, ...reportsHandlers];
+export const handlers = [
+  ...publicHandlers,
+  ...authHandlers,
+  ...supportHandlers,
+  ...retailHandlers,
+  ...websiteHandlers,
+  ...returnsHandlers,
+  ...reportsHandlers,
+  ...customerHandlers,
+];

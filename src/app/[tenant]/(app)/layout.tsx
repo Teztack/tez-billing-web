@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { getSite } from "@/api/public/site.api";
 import { TeztackLogo } from "@/components/brand/TeztackLogo";
 import { AppShell, type NavItem } from "@/components/layout/AppShell";
-import { BillingIcon, BillsIcon, CatalogIcon, HelpIcon, ReportsIcon, ReturnsIcon, SettingsIcon } from "@/assets/icons";
+import { BillingIcon, BillsIcon, CatalogIcon, HelpIcon, ReportsIcon, ReturnsIcon, SettingsIcon, Users } from "@/assets/icons";
 import { serverEnv } from "@/config/env";
 import { UserMenu } from "@/features/shell/UserMenu";
 
@@ -12,6 +12,7 @@ const NAV: NavItem[] = [
   { href: "/pos", label: "Billing", icon: BillingIcon },
   { href: "/bills", label: "Bills", icon: BillsIcon },
   { href: "/returns", label: "Returns", icon: ReturnsIcon },
+  { href: "/customers", label: "Customers", icon: Users },
   { href: "/catalog", label: "Catalog", icon: CatalogIcon },
   { href: "/reports", label: "Reports", icon: ReportsIcon },
 ];

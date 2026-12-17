@@ -57,6 +57,47 @@ test("a customer exchanges a kurta: return to a credit note, then use it at bill
   await expect(page.getByLabel("Credit note (exchange)")).toHaveValue(/^CN\//);
 });
 
+test("a business buyer gets a B2B invoice with the salesperson, and the bill can be duplicated", async ({ page }) => {
+  await page.goto("/pos");
+  await signIn(page);
+  const scan = page.getByLabel("Scan barcode or search item");
+  await expect(scan).toBeFocused();
+  await scan.fill("2000000000015");
+  await scan.press("Enter");
+  await page.getByLabel("Phone").fill("9123456780");
+  await page.getByLabel("GSTIN (business buyers)").fill("33aabcm1234d1z2");
+  await page.getByLabel("Salesperson").selectOption({ label: "Ravi Kumar" });
+  await page.getByLabel("Note on the invoice").fill("Deliver on Monday");
+  const preview = page.getByRole("complementary", { name: "Invoice preview" });
+  await expect(preview).toContainText("GSTIN 33AABCM1234D1Z2");
+  await expect(preview).toContainText("Served by Ravi Kumar");
+  await page.getByRole("button", { name: "Fill" }).first().click();
+  await page.getByRole("button", { name: "Save & print" }).click();
+  const invoice = page.getByRole("article", { name: /Invoice ACM\// });
+  await expect(invoice).toContainText("GSTIN 33AABCM1234D1Z2");
+  await expect(invoice).toContainText("Deliver on Monday");
+  await page.getByRole("link", { name: "Duplicate bill" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "A copy of ACM/" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Items on this bill" })).toContainText("Cotton Kurta");
+  await expect(page.getByLabel("GSTIN (business buyers)")).toHaveValue("33AABCM1234D1Z2");
+});
+
+test("a customer pays back part of their credit", async ({ page }) => {
+  await page.goto("/customers");
+  await signIn(page);
+  await page.getByRole("button", { name: "Owe money" }).click();
+  await expect(page).toHaveURL(/show=due/);
+  await page.getByRole("link", { name: "Priya Raman" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Priya Raman" })).toBeVisible();
+  await page.getByRole("button", { name: "UPI" }).click();
+  await page.getByLabel("Amount (₹)").fill("400");
+  await page.getByLabel("Reference (optional)").fill("UPI-7781");
+  await page.getByRole("button", { name: "Record payment" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Recorded ₹400.00" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Credit ledger" })).toContainText("UPI-7781");
+  await expect(page.getByText("₹600.00").first()).toBeVisible();
+});
+
 test("the owner reads the dashboard and downloads the GST summary", async ({ page }) => {
   await page.goto("/reports");
   await signIn(page);

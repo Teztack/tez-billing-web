@@ -16,10 +16,16 @@ export interface CartState {
   billDiscount?: Discount;
   customerPhone: string;
   customerName: string;
+  /** A business buyer's GSTIN (B2B invoice); empty for walk-in customers. */
+  customerGstin: string;
   placeOfSupply?: string;
   notes: string;
+  /** Who made the sale, when it was not the cashier. */
+  salespersonUserId?: string;
   /** Set when a held bill was resumed: finalizing replaces it. */
   heldBillId?: string;
+  /** Set when an old bill was copied ("Duplicate bill"): the new bill points back at it. */
+  sourceBillId?: string;
 }
 
 export type CartAction =
@@ -29,11 +35,13 @@ export type CartAction =
   | { type: "lineDiscount"; variantId: string; discount?: Discount }
   | { type: "billDiscount"; discount?: Discount }
   | { type: "customer"; phone: string; name: string }
+  | { type: "gstin"; gstin: string }
+  | { type: "salesperson"; userId?: string }
   | { type: "notes"; notes: string }
   | { type: "resume"; state: CartState }
   | { type: "clear" };
 
-export const EMPTY_CART: CartState = { items: [], customerPhone: "", customerName: "", notes: "" };
+export const EMPTY_CART: CartState = { items: [], customerPhone: "", customerName: "", customerGstin: "", notes: "" };
 
 const MAX_QTY = 9999;
 
@@ -64,6 +72,8 @@ const HANDLERS: Handlers = {
   lineDiscount: (state, a) => updateLine(state, a.variantId, (line) => ({ ...line, discount: a.discount })),
   billDiscount: (state, a) => ({ ...state, billDiscount: a.discount }),
   customer: (state, a) => ({ ...state, customerPhone: a.phone, customerName: a.name }),
+  gstin: (state, a) => ({ ...state, customerGstin: a.gstin.toUpperCase() }),
+  salesperson: (state, a) => ({ ...state, salespersonUserId: a.userId }),
   notes: (state, a) => ({ ...state, notes: a.notes }),
   resume: (_state, a) => a.state,
   clear: () => EMPTY_CART,

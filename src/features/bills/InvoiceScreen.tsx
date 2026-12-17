@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { Bill, StoreSettings } from "@/api/retail.types";
-import { DeleteIcon, PrintIcon } from "@/assets/icons";
-import { Button, Card, ErrorState, PageHeader, Select, Spinner, StatusBadge, TextInput } from "@/components/ui";
+import { Copy, DeleteIcon, PrintIcon } from "@/assets/icons";
+import { Button, Card, ErrorState, LinkButton, PageHeader, Select, Spinner, StatusBadge, TextInput } from "@/components/ui";
 import { InvoiceDocument } from "@/features/shared/invoice/InvoiceDocument";
 import { invoiceFromBill } from "@/features/shared/invoice/invoice-view";
 import { useBill, useMe, useStoreSettings } from "@/hooks/use-billing";
@@ -64,9 +64,14 @@ function CancelForm({ slug, billId }: { slug: string; billId: string }) {
   );
 }
 
-function PrintActions({ paper, onPaper }: { paper: Paper; onPaper: (paper: Paper) => void }) {
+function PrintActions({ paper, onPaper, duplicateHref }: { paper: Paper; onPaper: (paper: Paper) => void; duplicateHref?: string }) {
   return (
     <>
+      {duplicateHref ? (
+        <LinkButton href={duplicateHref} icon={Copy} className="self-end">
+          Duplicate bill
+        </LinkButton>
+      ) : null}
       <Select label="Paper" value={paper} onChange={(v) => onPaper(v as Paper)} className="w-44">
         <option value="thermal">Thermal 80&nbsp;mm</option>
         <option value="a4">A4</option>
@@ -99,7 +104,9 @@ function LoadedInvoice({ slug, bill, store, storeName, canCancel }: LoadedProps)
             Counter {bill.counter}
           </span>
         }
-        actions={<PrintActions paper={paper} onPaper={setPaper} />}
+        actions={
+          <PrintActions paper={paper} onPaper={setPaper} duplicateHref={bill.status === "held" ? undefined : `/pos?duplicate=${encodeURIComponent(bill.id)}`} />
+        }
       />
       <div className="flex max-w-3xl flex-col gap-10">
         <InvoiceDocument view={invoiceFromBill(bill)} store={store} storeName={storeName} />

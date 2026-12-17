@@ -35,6 +35,8 @@ export interface InvoiceView extends Totals {
   payments: Array<Pick<Payment, "mode" | "amountMinor">>;
   notes: string;
   cancelReason: string | null;
+  /** Who made the sale, when it was not the cashier. */
+  salesperson: string | null;
 }
 
 const SEPARATOR = " · ";
@@ -82,12 +84,16 @@ export function invoiceFromBill(bill: Bill): InvoiceView {
     payments: bill.payments,
     notes: bill.notes,
     cancelReason: bill.cancelReason,
+    salesperson: bill.salespersonName,
   };
 }
 
 export interface PreviewExtras {
   buyerName: string;
   buyerPhone: string;
+  buyerGstin?: string;
+  notes?: string;
+  salesperson?: string | null;
   placeOfSupply: string;
   payments: Array<Pick<Payment, "mode" | "amountMinor">>;
 }
@@ -102,7 +108,7 @@ export function invoiceFromQuote(quote: Quote, extras: PreviewExtras): InvoiceVi
     isDraft: true,
     isCancelled: false,
     placeOfSupply: extras.placeOfSupply,
-    buyer: phone ? { name: extras.buyerName.trim(), phone, gstin: null } : null,
+    buyer: phone ? { name: extras.buyerName.trim(), phone, gstin: extras.buyerGstin?.trim() || null } : null,
     lines: quote.lines.map((l) => {
       const [name, variant] = splitDescription(l.description);
       return {
@@ -118,7 +124,8 @@ export function invoiceFromQuote(quote: Quote, extras: PreviewExtras): InvoiceVi
       };
     }),
     payments: extras.payments,
-    notes: "",
+    notes: extras.notes?.trim() ?? "",
     cancelReason: null,
+    salesperson: extras.salesperson ?? null,
   };
 }

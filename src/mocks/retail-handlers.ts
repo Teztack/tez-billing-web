@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import type { Bill, BillInput, LookupItem, Quote } from "@/api/retail.types";
-import { ITEMS, STORE_SETTINGS, USERS } from "./data";
+import { creditCustomer, upsertMockCustomer } from "./customers-handlers";
+import { ITEMS, STAFF, STORE_SETTINGS, USERS } from "./data";
 
 /*
   The mock API's counter routes: enough of the real behaviour for the screens,
@@ -72,25 +73,53 @@ function quote(lines: Array<{ variantId: string; qty: number }>): Quote {
 
 const bills = new Map<string, Bill>();
 
+const invoiceNumberFor = (n: number) => `ACM/25-26/${String(n).padStart(INVOICE_DIGITS, "0")}`;
+
+const creditOf = (input: BillInput, isFinal: boolean) => (isFinal ? (input.payments?.find((p) => p.mode === "credit")?.amountMinor ?? 0) : 0);
+
+/** The bill's customer, with any credit (udhar) added to what they owe. */
+function customerOf(input: BillInput, credit: number, bill: { id: string; number: string }) {
+  const found = input.customer ? upsertMockCustomer(input.customer) : null;
+  return found && credit > 0 ? creditCustomer(found.id, credit, bill) : found;
+}
+
+const staffOf = (input: BillInput) => ({
+  salespersonUserId: input.salespersonUserId ?? null,
+  sourceBillId: input.sourceBillId ?? null,
+  cashierName: USERS[0]?.name ?? "",
+  salespersonName: STAFF.find((s) => s.userId === input.salespersonUserId)?.name ?? null,
+});
+
+/** The customer, credit and staff names on a mock bill. */
+function peopleOf(input: BillInput, bill: { id: string; number: string; isFinal: boolean; totalMinor: number }) {
+  const credit = creditOf(input, bill.isFinal);
+  const customer = customerOf(input, credit, bill);
+  return {
+    customerId: customer?.id ?? null,
+    customer,
+    paidMinor: bill.isFinal ? bill.totalMinor - credit : 0,
+    creditMinor: credit,
+    ...staffOf(input),
+  };
+}
+
 function toBill(input: BillInput): Bill {
   const q = quote(input.lines);
   const id = `b-${bills.size + 1}`;
   const isFinal = input.action === "finalize";
   const now = new Date().toISOString();
+  const number = invoiceNumberFor(bills.size + 1);
   return {
     ...q,
     id,
     status: isFinal ? "final" : "held",
-    invoiceNumber: isFinal ? `ACM/25-26/${String(bills.size + 1).padStart(INVOICE_DIGITS, "0")}` : null,
+    invoiceNumber: isFinal ? number : null,
     counter: input.counter ?? "Counter 1",
-    customerId: null,
     cashierUserId: "u-owner",
     approvedByUserId: null,
     placeOfSupply: "33",
     billDiscountKind: null,
     billDiscountValue: null,
-    paidMinor: isFinal ? q.totalMinor : 0,
-    creditMinor: 0,
     currency: "INR",
     notes: input.notes ?? "",
     cancelReason: null,
@@ -105,7 +134,7 @@ function toBill(input: BillInput): Bill {
       discountValue: null,
     })),
     payments: input.payments?.map((p) => ({ ...p, reference: p.reference ?? "" })) ?? [],
-    customer: null,
+    ...peopleOf(input, { id, number, isFinal, totalMinor: q.totalMinor }),
   };
 }
 

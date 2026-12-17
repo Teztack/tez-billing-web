@@ -9,15 +9,18 @@ import { useTenant } from "@/context/tenant-context";
 import { InvoiceDocument } from "@/features/shared/invoice/InvoiceDocument";
 import { invoiceFromQuote } from "@/features/shared/invoice/invoice-view";
 import { useQuote, useSaveBill, useStoreSettings } from "@/hooks/use-billing";
+import { useStaff } from "@/hooks/use-customers";
 import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { ApiError } from "@/lib/api-client";
 import { BillSummary } from "./BillSummary";
 import { cartLines, cartReducer, EMPTY_CART, type CartAction, type CartState } from "./cart-state";
 import { CartTable } from "./CartTable";
-import { CustomerPanel } from "./CustomerPanel";
+import { CustomerPanel, gstinError } from "./CustomerPanel";
+import { DuplicateNotice, useDuplicate } from "./DuplicateNotice";
 import { HeldBills } from "./HeldBills";
 import { ItemSearch } from "./ItemSearch";
 import { PaymentPanel } from "./PaymentPanel";
+import { SaleDetails } from "./SaleDetails";
 import { usePaymentEntry, type PaymentEntry } from "./use-payment-entry";
 
 /*
@@ -35,7 +38,9 @@ function billInput(cart: CartState, action: BillInput["action"], counter: string
     billDiscount: cart.billDiscount,
     heldBillId: cart.heldBillId,
     notes: cart.notes || undefined,
-    customer: phone ? { phone, name: cart.customerName.trim() || undefined } : undefined,
+    salespersonUserId: cart.salespersonUserId,
+    sourceBillId: cart.sourceBillId,
+    customer: phone ? { phone, name: cart.customerName.trim() || undefined, gstin: cart.customerGstin.trim() || undefined } : undefined,
   };
 }
 
@@ -68,6 +73,32 @@ interface FormProps {
   discountKey: string;
 }
 
+function CustomerCards({ slug, cart, dispatch }: Pick<FormProps, "slug" | "cart" | "dispatch">) {
+  return (
+    <>
+      <Card as="section" title="Customer" description="Optional for cash; needed for credit, WhatsApp bills and B2B invoices.">
+        <CustomerPanel
+          slug={slug}
+          phone={cart.customerPhone}
+          name={cart.customerName}
+          gstin={cart.customerGstin}
+          onChange={(phone, name) => dispatch({ type: "customer", phone, name })}
+          onGstin={(gstin) => dispatch({ type: "gstin", gstin })}
+        />
+      </Card>
+      <Card as="section" title="Sale details" description="Who served the customer, and a note for the invoice.">
+        <SaleDetails
+          slug={slug}
+          salespersonUserId={cart.salespersonUserId}
+          notes={cart.notes}
+          onSalesperson={(userId) => dispatch({ type: "salesperson", userId })}
+          onNotes={(notes) => dispatch({ type: "notes", notes })}
+        />
+      </Card>
+    </>
+  );
+}
+
 function BillForm({ slug, cart, priced, entry, dispatch, discountKey }: FormProps) {
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -83,14 +114,7 @@ function BillForm({ slug, cart, priced, entry, dispatch, discountKey }: FormProp
           )}
         </div>
       </Card>
-      <Card as="section" title="Customer" description="Optional for cash; needed for credit and WhatsApp bills.">
-        <CustomerPanel
-          slug={slug}
-          phone={cart.customerPhone}
-          name={cart.customerName}
-          onChange={(phone, name) => dispatch({ type: "customer", phone, name })}
-        />
-      </Card>
+      <CustomerCards slug={slug} cart={cart} dispatch={dispatch} />
       <Card as="section" title="Discount and payment" description="Split across cash, UPI, card, wallet and credit.">
         <div className="flex flex-col gap-4">
           <BillSummary
@@ -114,8 +138,10 @@ interface PreviewProps {
   payments: Payment[];
 }
 
-function Preview({ cart, priced, store, payments }: PreviewProps) {
+function Preview({ slug, cart, priced, store, payments }: PreviewProps & { slug: string }) {
   const site = useTenant();
+  const staff = useStaff(slug);
+  const staffName = staff.data?.find((s) => s.userId === cart.salespersonUserId)?.name ?? null;
   return (
     <aside aria-labelledby="preview-heading" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-8 lg:self-start">
       <h2 id="preview-heading" className="text-base font-semibold text-fg">
@@ -123,7 +149,15 @@ function Preview({ cart, priced, store, payments }: PreviewProps) {
       </h2>
       {priced && store ? (
         <InvoiceDocument
-          view={invoiceFromQuote(priced, { buyerName: cart.customerName, buyerPhone: cart.customerPhone, placeOfSupply: store.stateCode, payments })}
+          view={invoiceFromQuote(priced, {
+            buyerName: cart.customerName,
+            buyerPhone: cart.customerPhone,
+            buyerGstin: cart.customerGstin,
+            notes: cart.notes,
+            salesperson: staffName,
+            placeOfSupply: store.stateCode,
+            payments,
+          })}
           store={store}
           storeName={site.name}
         />
@@ -138,7 +172,8 @@ function Preview({ cart, priced, store, payments }: PreviewProps) {
 
 const approvalOf = (priced: Quote | undefined, pin: string) => (priced?.needsApproval ? { approval: { pin } } : {});
 
-function ErrorBanner({ error }: { error: Error | null }) {
+function ErrorBanner({ errors }: { errors: Array<Error | null> }) {
+  const error = errors.find((e) => e !== null);
   if (!error) return null;
   return (
     <div className="mb-4">
@@ -169,8 +204,11 @@ function PosActions({ isSaving, canHold, canSave, onHold, onSave }: PosActionsPr
   );
 }
 
-export function PosScreen({ slug, counter, creditNote }: { slug: string; counter: string; creditNote?: string }) {
+const canSaveBill = (entry: PaymentEntry, cart: CartState) => entry.canSave && !gstinError(cart.customerGstin);
+
+export function PosScreen({ slug, counter, creditNote, duplicate }: { slug: string; counter: string; creditNote?: string; duplicate?: string }) {
   const [cart, dispatch] = useReducer(cartReducer, EMPTY_CART);
+  const copied = useDuplicate(slug, duplicate, (state) => dispatch({ type: "resume", state }));
   const lines = cartLines(cart);
   const quote = useQuote(slug, { lines, billDiscount: cart.billDiscount });
   const store = useStoreSettings(slug);
@@ -199,16 +237,17 @@ export function PosScreen({ slug, counter, creditNote }: { slug: string; counter
           <PosActions
             isSaving={save.isPending}
             canHold={lines.length > 0}
-            canSave={entry.canSave}
+            canSave={canSaveBill(entry, cart)}
             onHold={() => submit(billInput(cart, "hold", counter))}
             onSave={finalize}
           />
         }
       />
-      <ErrorBanner error={save.error ?? quote.error} />
+      <ErrorBanner errors={[save.error, quote.error, copied.error]} />
+      <DuplicateNotice number={cart.sourceBillId ? copied.number : null} onClear={() => dispatch({ type: "clear" })} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <BillForm slug={slug} cart={cart} priced={priced} entry={entry} dispatch={dispatch} discountKey={`${saveKey}-${cart.heldBillId ?? "new"}`} />
-        <Preview cart={cart} priced={priced} store={store.data} payments={entry.payments} />
+        <Preview slug={slug} cart={cart} priced={priced} store={store.data} payments={entry.payments} />
       </div>
     </div>
   );

@@ -20,6 +20,12 @@ export const SITES: Record<string, Site> = {
 
 export const USERS = [{ id: "u-owner", name: "Ada Owner", email: "owner@acme.test" }];
 
+/** The store's staff, for the salesperson picker. */
+export const STAFF = [
+  { userId: "u-owner", name: "Ada Owner" },
+  { userId: "u-ravi", name: "Ravi Kumar" },
+];
+
 const KURTA = {
   styleId: "s-krt",
   styleCode: "KRT-101",

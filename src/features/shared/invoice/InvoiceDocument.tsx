@@ -133,6 +133,7 @@ function Totals({ view }: { view: InvoiceView }) {
 function Footer({ view }: { view: InvoiceView }) {
   return (
     <div className="flex flex-col gap-2 text-xs">
+      {view.salesperson ? <p className="text-muted">Served by {view.salesperson}</p> : null}
       {view.notes ? <p className="rounded-control border border-line px-2 py-1.5 text-muted">Note: {view.notes}</p> : null}
       {view.cancelReason ? <p className="text-danger">Cancelled: {view.cancelReason}</p> : null}
       {view.payments.length > 0 ? (
