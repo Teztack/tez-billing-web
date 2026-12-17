@@ -48,25 +48,29 @@ function VariantTable({ style, qty, onQty }: { style: StyleWithVariants; qty: Re
 
 function StockIn({ slug, style }: { slug: string; style: StyleWithVariants }) {
   const receive = useReceiveStock(slug);
-  const [supplier, setSupplier] = useState("");
+  const [note, setNote] = useState("Opening stock");
   const [qty, setQty] = useState<Record<string, string>>({});
   const lines = style.variants.map((v) => ({ variantId: v.id, qty: Number(qty[v.id] ?? 0), unitCostMinor: v.costMinor })).filter((l) => l.qty > 0);
   return (
-    <Card as="section" title="Variants and stock in" description="Type the quantity received for each variant, then the supplier, and save.">
+    <Card
+      as="section"
+      title="Variants and opening stock"
+      description="Pieces already on your shelf when you started with Tezretail. New stock from a supplier goes in through Purchases, which also records their bill and what you owe."
+    >
       <div className="flex flex-col gap-5">
         <VariantTable style={style} qty={qty} onQty={(id, value) => setQty((q) => ({ ...q, [id]: value }))} />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <TextInput className="flex-1" label="Supplier" value={supplier} onChange={setSupplier} placeholder="e.g. Tirupur Mills" />
+          <TextInput className="flex-1" label="Note" value={note} onChange={setNote} />
           <Button
             icon={StockIcon}
-            isDisabled={lines.length === 0 || !supplier.trim()}
+            isDisabled={lines.length === 0 || !note.trim()}
             isLoading={receive.isPending}
-            onPress={() => receive.mutate({ supplier, lines }, { onSuccess: () => setQty({}) })}
+            onPress={() => receive.mutate({ supplier: note, lines }, { onSuccess: () => setQty({}) })}
           >
-            {receive.isPending ? "Saving…" : "Save stock in"}
+            {receive.isPending ? "Saving…" : "Save opening stock"}
           </Button>
         </div>
-        {receive.isSuccess ? <SuccessNotice>Received {receive.data.units} pieces.</SuccessNotice> : null}
+        {receive.isSuccess ? <SuccessNotice>Added {receive.data.units} pieces of opening stock.</SuccessNotice> : null}
         {receive.error ? (
           <ErrorState message={receive.error.message} requestId={receive.error instanceof ApiError ? receive.error.requestId : undefined} />
         ) : null}

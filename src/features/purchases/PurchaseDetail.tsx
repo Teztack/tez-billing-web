@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { DebitNote, Purchase } from "@/api/admin/purchases.api";
-import { DeleteIcon } from "@/assets/icons";
-import { Button, Card, ErrorState, PageHeader, SectionHeader, Spinner, StatusBadge, Table, TableCell, TableRow, TextInput } from "@/components/ui";
+import { BarcodeIcon, DeleteIcon } from "@/assets/icons";
+import { Button, Card, ErrorState, LinkButton, PageHeader, SectionHeader, Spinner, StatusBadge, Table, TableCell, TableRow, TextInput } from "@/components/ui";
 import { useCancelPurchase, useDebitNotes, usePurchase } from "@/hooks/use-purchases";
 import { ApiError } from "@/lib/api-client";
 import { formatInr, formatPercent } from "@/lib/retail";
@@ -141,6 +141,13 @@ function Header({ purchase }: { purchase: Purchase }) {
     <PageHeader
       title={purchase.number}
       back={{ href: "/purchases", label: "Purchases" }}
+      actions={
+        isFinal ? (
+          <LinkButton href={`/stock/labels?purchase=${purchase.id}`} variant="secondary" icon={BarcodeIcon}>
+            Print labels
+          </LinkButton>
+        ) : undefined
+      }
       description={
         <span className="flex flex-wrap items-center gap-2">
           <StatusBadge status={isFinal ? "active" : "closed"} label={isFinal ? "Saved" : "Cancelled"} />

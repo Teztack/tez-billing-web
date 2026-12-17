@@ -1,5 +1,6 @@
 /* The UI kit every screen is built from (see docs/DESIGN.md). Screens import from here, never from the kit directly. */
 export { Badge, StatusBadge, statusTone, type BadgeTone } from "./Badge";
+export { Barcode } from "./Barcode";
 export { Button, LinkButton, buttonClasses } from "./Button";
 export { Card } from "./Card";
 export { Checkbox } from "./Checkbox";
