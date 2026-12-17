@@ -48,4 +48,7 @@ export const STORE_SETTINGS: StoreSettings = {
   cashierMaxDiscountBp: 1000,
   managerMaxDiscountBp: 3000,
   allowNegativeStock: true,
+  returnWindowDays: 7,
+  exchangeWindowDays: 30,
+  allowSaleItemRefunds: false,
 };

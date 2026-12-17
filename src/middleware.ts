@@ -16,7 +16,7 @@ import { hostTarget, normalizeHost } from "@/lib/tenant-host";
 const SESSION_COOKIES = ["tezretail.session_token", "__Secure-tezretail.session_token"];
 const hasSession = (request: NextRequest) => SESSION_COOKIES.some((name) => Boolean(request.cookies.get(name)?.value));
 // Every store screen is for signed-in staff (the API checks again on each call)
-const needsLogin = (pathname: string) => /^\/(dashboard|support|pos|bills|catalog|settings)(\/|$)/.test(pathname);
+const needsLogin = (pathname: string) => /^\/(dashboard|support|pos|bills|returns|catalog|settings)(\/|$)/.test(pathname);
 
 const API_URL = process.env.API_URL ?? "http://localhost:4046";
 const PLATFORM_DOMAIN = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "";

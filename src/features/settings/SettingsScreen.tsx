@@ -5,6 +5,7 @@ import type { StoreSettings } from "@/api/retail.types";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button, Card, ErrorState, Spinner, TextInput } from "@/components/ui";
 import { inputClass } from "@/components/ui/TextInput";
+import { ReturnPolicySettings } from "./ReturnPolicySettings";
 import { WebsiteSettings } from "./WebsiteSettings";
 import { useMe, useSetPin, useStoreSettings } from "@/hooks/use-billing";
 import { useUpdateSettings } from "@/hooks/use-store-admin";
@@ -126,6 +127,7 @@ function ManagerSettings({ slug, settings }: { slug: string; settings: StoreSett
       <Card as="section" title="Store and GST" description="What the invoice prints, how prices include GST, the invoice series and discount limits.">
         <SettingsForm slug={slug} initial={settings} />
       </Card>
+      <ReturnPolicySettings slug={slug} initial={settings} />
       <WebsiteSettings slug={slug} />
       <Card as="section" title="Discount approval" description="Your PIN approves a discount above a cashier's limit at the counter.">
         <PinForm slug={slug} />

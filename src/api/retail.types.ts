@@ -105,7 +105,8 @@ export interface Quote extends Totals {
   pricingMode: string;
 }
 
-export type PaymentMode = "cash" | "upi" | "card" | "wallet" | "credit";
+/** credit_note: paid from a credit note's balance (exchanges); the payment's reference is the note's number. */
+export type PaymentMode = "cash" | "upi" | "card" | "wallet" | "credit" | "credit_note";
 
 export interface Payment {
   mode: PaymentMode;
@@ -183,6 +184,10 @@ export interface StoreSettings {
   cashierMaxDiscountBp: number;
   managerMaxDiscountBp: number;
   allowNegativeStock: boolean;
+  /** Return policy: refunds within these days, exchanges within those; sale items refundable or exchange only. */
+  returnWindowDays: number;
+  exchangeWindowDays: number;
+  allowSaleItemRefunds: boolean;
 }
 
 export interface BillInput {

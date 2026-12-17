@@ -21,6 +21,7 @@ export {
   Plus as PlusIcon,
   Printer as PrintIcon,
   ReceiptText as BillingIcon,
+  RotateCcw as ReturnsIcon,
   Search as SearchIcon,
   Settings as SettingsIcon,
   Shirt as CatalogIcon,

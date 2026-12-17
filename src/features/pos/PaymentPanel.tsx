@@ -3,6 +3,7 @@
 import { Button, TextInput } from "@/components/ui";
 import { WalletIcon } from "@/assets/icons";
 import { formatInr } from "@/lib/retail";
+import { CreditNotePayment } from "./CreditNotePayment";
 import { PAYMENT_MODES, type PaymentEntry } from "./use-payment-entry";
 
 /*
@@ -16,9 +17,10 @@ function balanceText(remainingMinor: number): string {
   return "Fully paid";
 }
 
-export function PaymentPanel({ entry, needsApproval }: { entry: PaymentEntry; needsApproval: boolean }) {
+export function PaymentPanel({ slug, entry, needsApproval }: { slug: string; entry: PaymentEntry; needsApproval: boolean }) {
   return (
     <div className="flex flex-col gap-3">
+      <CreditNotePayment slug={slug} entry={entry} />
       <div className="grid gap-3 sm:grid-cols-2">
         {PAYMENT_MODES.map(({ mode, label }) => (
           <div key={mode} className="flex items-end gap-2">

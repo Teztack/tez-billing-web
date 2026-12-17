@@ -37,6 +37,22 @@ test("a cashier scans an item, takes cash and gets a GST invoice", async ({ page
   await expect(page.getByRole("article")).toContainText("GSTIN 33AAACB1234C1Z5");
 });
 
+test("a customer exchanges a kurta: return to a credit note, then use it at billing", async ({ page }) => {
+  await page.goto("/returns");
+  await signIn(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Returns and exchanges" })).toBeVisible();
+  const find = page.getByLabel("Invoice number or customer phone");
+  await find.fill("ACM/26-27/000099");
+  await find.press("Enter");
+  await page.getByLabel(/Pieces of Cotton Kurta/).selectOption("1");
+  await page.getByText("Credit note (exchange)").click();
+  await expect(page.getByText("₹1,299.00")).toBeVisible();
+  await page.getByRole("button", { name: "Record return" }).click();
+  await expect(page.getByRole("article", { name: /Credit note CN\// })).toContainText("CREDIT NOTE");
+  await page.getByRole("link", { name: "Use for exchange" }).click();
+  await expect(page.getByLabel("Credit note (exchange)")).toHaveValue(/^CN\//);
+});
+
 test("a visitor browses the store's website and asks about an item on WhatsApp", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Acme Fashions" })).toBeVisible();

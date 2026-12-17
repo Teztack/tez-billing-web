@@ -98,7 +98,7 @@ function BillForm({ slug, cart, priced, entry, dispatch, discountKey }: FormProp
             billDiscount={cart.billDiscount}
             onBillDiscount={(discount) => dispatch({ type: "billDiscount", discount })}
           />
-          <PaymentPanel entry={entry} needsApproval={Boolean(priced?.needsApproval)} />
+          <PaymentPanel slug={slug} entry={entry} needsApproval={Boolean(priced?.needsApproval)} />
         </div>
       </Card>
       <HeldBills slug={slug} onResume={(state) => dispatch({ type: "resume", state })} />
@@ -166,7 +166,7 @@ function PosActions({ isSaving, canHold, canSave, onHold, onSave }: PosActionsPr
   );
 }
 
-export function PosScreen({ slug, counter }: { slug: string; counter: string }) {
+export function PosScreen({ slug, counter, creditNote }: { slug: string; counter: string; creditNote?: string }) {
   const [cart, dispatch] = useReducer(cartReducer, EMPTY_CART);
   const lines = cartLines(cart);
   const quote = useQuote(slug, { lines, billDiscount: cart.billDiscount });
@@ -176,6 +176,7 @@ export function PosScreen({ slug, counter }: { slug: string; counter: string }) 
     totalMinor: priced?.totalMinor ?? 0,
     needsApproval: Boolean(priced?.needsApproval),
     hasCustomer: cart.customerPhone.trim().length > 0,
+    initialCreditNote: creditNote,
   });
   const { submit, save, saveKey } = useSubmit(slug, () => {
     dispatch({ type: "clear" });
