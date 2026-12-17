@@ -1,5 +1,6 @@
 import { apiPath, request } from "@/lib/api-client";
 import type { Paged } from "../types";
+import type { WebsiteContent } from "../public/website.api";
 import type { AttributeDefinition, Bill, Style, StyleWithVariants, StoreSettings } from "../retail.types";
 
 /* Admin zone — owners / managers: catalog setup, stock in, settings, cancelling bills. */
@@ -37,6 +38,14 @@ export const receiveStock = async (
 
 export const updateStoreSettings = async (slug: string, patch: Partial<StoreSettings>) =>
   (await request<{ data: StoreSettings }>(apiPath(slug, "admin", "/store/settings"), send("PATCH", patch))).data;
+
+export const getWebsiteContent = async (slug: string) => (await request<{ data: WebsiteContent }>(apiPath(slug, "admin", "/website"))).data;
+
+export const updateWebsiteContent = async (slug: string, patch: Partial<WebsiteContent>) =>
+  (await request<{ data: WebsiteContent }>(apiPath(slug, "admin", "/website"), send("PATCH", patch))).data;
+
+export const setStyleOnWebsite = async (slug: string, id: string, showOnWebsite: boolean) =>
+  (await request<{ data: Style }>(apiPath(slug, "admin", `/catalog/styles/${encodeURIComponent(id)}`), send("PATCH", { showOnWebsite }))).data;
 
 export const cancelBill = async (slug: string, id: string, reason: string) =>
   (await request<{ data: Bill }>(apiPath(slug, "admin", `/bills/${encodeURIComponent(id)}/cancel`), send("POST", { reason }))).data;

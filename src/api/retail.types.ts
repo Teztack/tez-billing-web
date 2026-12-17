@@ -37,6 +37,7 @@ export interface Style {
   priceMinor: number;
   costMinor?: number;
   currency: string;
+  showOnWebsite: boolean;
   createdAt: string;
   updatedAt: string;
 }

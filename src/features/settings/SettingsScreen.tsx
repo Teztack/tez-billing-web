@@ -5,6 +5,7 @@ import type { StoreSettings } from "@/api/retail.types";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button, Card, ErrorState, Spinner, TextInput } from "@/components/ui";
 import { inputClass } from "@/components/ui/TextInput";
+import { WebsiteSettings } from "./WebsiteSettings";
 import { useMe, useSetPin, useStoreSettings } from "@/hooks/use-billing";
 import { useUpdateSettings } from "@/hooks/use-store-admin";
 import { canManage, parsePercent, percentText, ROLE_LABEL } from "@/lib/retail";
@@ -118,6 +119,21 @@ function PinForm({ slug }: { slug: string }) {
   );
 }
 
+/** What owners and managers can change: store and GST, the website, their approval PIN. */
+function ManagerSettings({ slug, settings }: { slug: string; settings: StoreSettings }) {
+  return (
+    <>
+      <Card as="section" title="Store and GST" description="What the invoice prints, how prices include GST, the invoice series and discount limits.">
+        <SettingsForm slug={slug} initial={settings} />
+      </Card>
+      <WebsiteSettings slug={slug} />
+      <Card as="section" title="Discount approval" description="Your PIN approves a discount above a cashier's limit at the counter.">
+        <PinForm slug={slug} />
+      </Card>
+    </>
+  );
+}
+
 export function SettingsScreen({ slug }: { slug: string }) {
   const settings = useStoreSettings(slug);
   const me = useMe(slug);
@@ -132,18 +148,11 @@ export function SettingsScreen({ slug }: { slug: string }) {
         description={`Signed in as ${me.data.name} (${ROLE_LABEL[me.data.role]})`}
         crumbs={[{ label: "Settings" }]}
       />
-      <Card as="section" title="Store and GST" description="What the invoice prints, how prices include GST, the invoice series and discount limits.">
-        {canEdit ? (
-          <SettingsForm slug={slug} initial={settings.data} />
-        ) : (
-          <p className="text-sm text-fg">Only owners and managers can change store settings.</p>
-        )}
-      </Card>
       {canEdit ? (
-        <Card as="section" title="Discount approval" description="Your PIN approves a discount above a cashier's limit at the counter.">
-          <PinForm slug={slug} />
-        </Card>
-      ) : null}
+        <ManagerSettings slug={slug} settings={settings.data} />
+      ) : (
+        <p className="text-sm text-fg">Only owners and managers can change store settings.</p>
+      )}
     </section>
   );
 }

@@ -37,6 +37,19 @@ test("a cashier scans an item, takes cash and gets a GST invoice", async ({ page
   await expect(page.getByRole("article")).toContainText("GSTIN 33AAACB1234C1Z5");
 });
 
+test("a visitor browses the store's website and asks about an item on WhatsApp", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Acme Fashions" })).toBeVisible();
+  await expect(page.getByText("Mon–Sat")).toBeVisible();
+  await page.getByRole("link", { name: "Browse the shop" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Shop" })).toBeVisible();
+  await page.getByRole("link", { name: /Cotton Kurta/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Cotton Kurta" })).toBeVisible();
+  await expect(page.getByText("sold out", { exact: false })).toBeAttached();
+  await expect(page.getByRole("link", { name: "Ask about this on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/919876543210\?text=/);
+  await expect(page.getByText("Powered by")).toBeVisible();
+});
+
 test("members read the support team's answer and ask a new question", async ({ page }) => {
   await page.goto("/support");
   await signIn(page);

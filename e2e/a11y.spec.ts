@@ -3,7 +3,7 @@ import { expectAccessible } from "@teztack/test-kit/a11y";
 
 /* Accessibility: axe on every page type; fails on serious or critical violations. */
 
-const PAGES = ["/login", "/forgot-password", "/reset-password?token=mock-reset-token", "/does-not-exist"];
+const PAGES = ["/", "/shop", "/shop/KRT-101", "/login", "/forgot-password", "/reset-password?token=mock-reset-token", "/does-not-exist"];
 
 for (const path of PAGES) {
   test(`@a11y ${path} has no serious accessibility problems`, async ({ page }) => {

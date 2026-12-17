@@ -5,7 +5,7 @@ import type { StyleWithVariants } from "@/api/retail.types";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button, Card, ErrorState, Spinner, TextInput } from "@/components/ui";
 import { StockIcon } from "@/assets/icons";
-import { useReceiveStock, useStyle } from "@/hooks/use-store-admin";
+import { useReceiveStock, useStyle, useStyleOnWebsite } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
 import { axesText, formatInr } from "@/lib/retail";
 
@@ -89,6 +89,28 @@ const detailsText = (style: StyleWithVariants) =>
     " · ",
   );
 
+/** "Show on website": whether this style appears in the store's public shop. */
+function WebsiteToggle({ slug, styleId, isShown }: { slug: string; styleId: string; isShown: boolean }) {
+  const toggle = useStyleOnWebsite(slug);
+  const [isOn, setIsOn] = useState(isShown);
+  return (
+    <label className="flex items-center gap-2 text-sm text-fg">
+      <input
+        type="checkbox"
+        checked={isOn}
+        disabled={toggle.isPending}
+        onChange={(e) => {
+          const isChecked = e.target.checked;
+          setIsOn(isChecked);
+          toggle.mutate({ id: styleId, showOnWebsite: isChecked }, { onError: () => setIsOn(!isChecked) });
+        }}
+        className="size-4 accent-accent"
+      />
+      Show on website
+    </label>
+  );
+}
+
 export function StyleDetail({ slug, styleId }: { slug: string; styleId: string }) {
   const { data, error, isPending } = useStyle(slug, styleId);
   if (isPending) return <Spinner label="Loading the style" />;
@@ -99,6 +121,7 @@ export function StyleDetail({ slug, styleId }: { slug: string; styleId: string }
         title={`${data.code} · ${data.name}`}
         description={detailsText(data)}
         crumbs={[{ label: "Catalog", href: "/catalog" }, { label: data.code }]}
+        actions={<WebsiteToggle slug={slug} styleId={data.id} isShown={data.showOnWebsite} />}
       />
       <StockIn slug={slug} style={data} />
     </div>

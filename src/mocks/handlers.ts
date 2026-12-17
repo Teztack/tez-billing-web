@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { PASSWORD, RESET_TOKEN, SITES, USERS } from "./data";
 import { retailHandlers } from "./retail-handlers";
+import { websiteHandlers } from "./website-handlers";
 
 /*
   The mock API: MSW handlers shared by unit tests (msw/node), `bun run dev:mock`
@@ -106,4 +107,4 @@ const supportHandlers = [
   ),
 ];
 
-export const handlers = [...publicHandlers, ...authHandlers, ...supportHandlers, ...retailHandlers];
+export const handlers = [...publicHandlers, ...authHandlers, ...supportHandlers, ...retailHandlers, ...websiteHandlers];

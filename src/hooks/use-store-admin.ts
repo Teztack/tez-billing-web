@@ -5,13 +5,17 @@ import {
   cancelBill,
   createStyle,
   getStyle,
+  getWebsiteContent,
   installDomain,
   listAttributes,
   listStyles,
   receiveStock,
+  setStyleOnWebsite,
   updateStoreSettings,
+  updateWebsiteContent,
   type NewStyle,
 } from "@/api/admin/retail-admin.api";
+import type { WebsiteContent } from "@/api/public/website.api";
 import type { StoreSettings } from "@/api/retail.types";
 
 /* React Query hooks for owners / managers: catalog, stock in, settings, cancelling bills. */
@@ -43,6 +47,24 @@ export function useUpdateSettings(slug: string) {
   return useMutation({
     mutationFn: (patch: Partial<StoreSettings>) => updateStoreSettings(slug, patch),
     onSuccess: (data) => client.setQueryData(["store-settings", slug], data),
+  });
+}
+
+export const useWebsiteContent = (slug: string) => useQuery({ queryKey: ["website", slug], queryFn: () => getWebsiteContent(slug) });
+
+export function useUpdateWebsite(slug: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: Partial<WebsiteContent>) => updateWebsiteContent(slug, patch),
+    onSuccess: (data) => client.setQueryData(["website", slug], data),
+  });
+}
+
+export function useStyleOnWebsite(slug: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; showOnWebsite: boolean }) => setStyleOnWebsite(slug, v.id, v.showOnWebsite),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["styles", slug] }),
   });
 }
 
