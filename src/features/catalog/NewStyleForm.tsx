@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button, ErrorState, Spinner, TextInput } from "@/components/ui";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Button, Card, ErrorState, Spinner, TextInput } from "@/components/ui";
+import { PlusIcon } from "@/assets/icons";
 import { useAttributes, useCreateStyle } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
 import { AttributeFields } from "./AttributeFields";
@@ -35,22 +37,34 @@ export function NewStyleForm({ slug }: { slug: string }) {
   const apiError = create.error instanceof ApiError ? create.error : null;
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" aria-labelledby="new-style-heading" noValidate>
-      <h1 id="new-style-heading" className="text-2xl font-semibold text-fg">
-        New style
-      </h1>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <TextInput label="Style code" value={form.code} onChange={(code) => set({ code })} hint="Printed on tags, e.g. KRT-101" isRequired />
-        <TextInput className="sm:col-span-2" label="Name" value={form.name} onChange={(name) => set({ name })} isRequired />
-        <TextInput label="HSN code" value={form.hsnCode} onChange={(hsnCode) => set({ hsnCode })} inputMode="numeric" hint="Decides the GST slab" />
-        <TextInput label="MRP (₹)" value={form.mrp} onChange={(mrp) => set({ mrp })} inputMode="decimal" isRequired />
-        <TextInput label="Selling price (₹)" value={form.price} onChange={(price) => set({ price })} inputMode="decimal" isRequired />
-        <TextInput label="Cost price (₹)" value={form.cost} onChange={(cost) => set({ cost })} inputMode="decimal" hint="Seen by owners and managers only" />
-      </div>
-      <AttributeFields
-        definitions={definitions.filter((d) => d.level === "style")}
-        values={form.attributes}
-        onChange={(key, value) => set({ attributes: { ...form.attributes, [key]: value } })}
+      <PageHeader
+        titleId="new-style-heading"
+        title="New style"
+        description="One style and its whole size × colour grid; SKUs and barcodes are generated."
+        crumbs={[{ label: "Catalog", href: "/catalog" }, { label: "New style" }]}
+        actions={
+          <Button type="submit" isDisabled={create.isPending}>
+            <PlusIcon aria-hidden="true" /> {create.isPending ? "Creating…" : "Create style and variants"}
+          </Button>
+        }
       />
+      <Card as="section" title="Style" description="Code, name, HSN and prices.">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <TextInput label="Style code" value={form.code} onChange={(code) => set({ code })} hint="Printed on tags, e.g. KRT-101" isRequired />
+          <TextInput className="sm:col-span-2" label="Name" value={form.name} onChange={(name) => set({ name })} isRequired />
+          <TextInput label="HSN code" value={form.hsnCode} onChange={(hsnCode) => set({ hsnCode })} inputMode="numeric" hint="Decides the GST slab" />
+          <TextInput label="MRP (₹)" value={form.mrp} onChange={(mrp) => set({ mrp })} inputMode="decimal" isRequired />
+          <TextInput label="Selling price (₹)" value={form.price} onChange={(price) => set({ price })} inputMode="decimal" isRequired />
+          <TextInput label="Cost price (₹)" value={form.cost} onChange={(cost) => set({ cost })} inputMode="decimal" hint="Seen by owners and managers only" />
+        </div>
+      </Card>
+      <Card as="section" title="Details" description="Brand, category, season and the rest.">
+        <AttributeFields
+          definitions={definitions.filter((d) => d.level === "style")}
+          values={form.attributes}
+          onChange={(key, value) => set({ attributes: { ...form.attributes, [key]: value } })}
+        />
+      </Card>
       <GridPicker axes={definitions.filter((d) => d.isAxis)} grid={form.grid} onChange={(grid) => set({ grid })} />
       {problems.length > 0 ? (
         <ul role="alert" className="list-inside list-disc text-danger">
@@ -60,9 +74,6 @@ export function NewStyleForm({ slug }: { slug: string }) {
         </ul>
       ) : null}
       {apiError ? <ErrorState message={apiError.message} requestId={apiError.requestId} /> : null}
-      <Button type="submit" isDisabled={create.isPending}>
-        {create.isPending ? "Creating…" : "Create style and variants"}
-      </Button>
     </form>
   );
 }

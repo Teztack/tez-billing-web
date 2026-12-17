@@ -26,7 +26,10 @@ function ChipAxis({ axis, chosen, onChange }: { axis: AttributeDefinition; chose
               type="button"
               aria-pressed={isOn}
               onClick={() => toggle(option)}
-              className={["min-h-9 rounded-card border px-3 text-sm", isOn ? "border-accent bg-accent text-accent-fg" : "border-line text-fg"].join(" ")}
+              className={[
+                "min-h-8 rounded-full border px-3 text-sm shadow-sm",
+                isOn ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-surface-raised",
+              ].join(" ")}
             >
               {option}
             </button>
@@ -70,10 +73,13 @@ export const variantCount = (grid: Grid): number => {
 export function GridPicker({ axes, grid, onChange }: { axes: AttributeDefinition[]; grid: Grid; onChange: (grid: Grid) => void }) {
   const set = (key: string, values: string[]) => onChange({ ...grid, [key]: values });
   return (
-    <section aria-labelledby="grid-heading" className="flex flex-col gap-3 rounded-card border border-line p-4">
-      <h2 id="grid-heading" className="font-medium text-fg">
-        Sizes and colours · {variantCount(grid)} variants
-      </h2>
+    <section aria-labelledby="grid-heading" className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 shadow-sm">
+      <div>
+        <h2 id="grid-heading" className="text-sm font-semibold text-fg">
+          Sizes and colours · {variantCount(grid)} variants
+        </h2>
+        <p className="mt-0.5 text-xs text-muted">Every combination becomes a variant with its own SKU and barcode.</p>
+      </div>
       {axes.map((axis) =>
         axis.type === "enum" ? (
           <ChipAxis key={axis.key} axis={axis} chosen={grid[axis.key] ?? []} onChange={(v) => set(axis.key, v)} />

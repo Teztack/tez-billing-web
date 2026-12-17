@@ -1,0 +1,124 @@
+import type { Bill, Payment, Quote, Totals } from "@/api/retail.types";
+
+/*
+  What an invoice shows, whatever it was built from: a saved bill (Bills screen,
+  printing) or the live quote at the counter (the preview). One model, one
+  document, so the preview is exactly what will print.
+*/
+
+export interface InvoiceLine {
+  key: string;
+  name: string;
+  variant: string;
+  hsnCode: string;
+  qty: number;
+  unitPriceMinor: number;
+  rateBp: number;
+  discountMinor: number;
+  totalMinor: number;
+}
+
+export interface InvoiceBuyer {
+  name: string;
+  phone: string;
+  gstin: string | null;
+}
+
+export interface InvoiceView extends Totals {
+  number: string | null;
+  issuedAt: string | null;
+  isDraft: boolean;
+  isCancelled: boolean;
+  placeOfSupply: string;
+  buyer: InvoiceBuyer | null;
+  lines: InvoiceLine[];
+  payments: Array<Pick<Payment, "mode" | "amountMinor">>;
+  notes: string;
+  cancelReason: string | null;
+}
+
+const SEPARATOR = " · ";
+
+/** "Cotton Kurta · M / Navy" → ["Cotton Kurta", "M / Navy"] */
+function splitDescription(description: string): [string, string] {
+  const [name = description, ...rest] = description.split(SEPARATOR);
+  return [name, rest.join(SEPARATOR)];
+}
+
+const totalsOf = (t: Totals): Totals => ({
+  grossMinor: t.grossMinor,
+  discountMinor: t.discountMinor,
+  taxableMinor: t.taxableMinor,
+  cgstMinor: t.cgstMinor,
+  sgstMinor: t.sgstMinor,
+  igstMinor: t.igstMinor,
+  roundOffMinor: t.roundOffMinor,
+  totalMinor: t.totalMinor,
+});
+
+export function invoiceFromBill(bill: Bill): InvoiceView {
+  return {
+    ...totalsOf(bill),
+    number: bill.invoiceNumber,
+    issuedAt: bill.finalizedAt ?? bill.createdAt,
+    isDraft: bill.status === "held",
+    isCancelled: bill.status === "cancelled",
+    placeOfSupply: bill.placeOfSupply,
+    buyer: bill.customer ? { name: bill.customer.name, phone: bill.customer.phone, gstin: bill.customer.gstin } : null,
+    lines: bill.lines.map((l) => {
+      const [name, variant] = splitDescription(l.description);
+      return {
+        key: String(l.position),
+        name,
+        variant,
+        hsnCode: l.hsnCode,
+        qty: l.qty,
+        unitPriceMinor: l.unitPriceMinor,
+        rateBp: l.rateBp,
+        discountMinor: l.lineDiscountMinor + l.billDiscountMinor,
+        totalMinor: l.totalMinor,
+      };
+    }),
+    payments: bill.payments,
+    notes: bill.notes,
+    cancelReason: bill.cancelReason,
+  };
+}
+
+export interface PreviewExtras {
+  buyerName: string;
+  buyerPhone: string;
+  placeOfSupply: string;
+  payments: Array<Pick<Payment, "mode" | "amountMinor">>;
+}
+
+/** The counter's live preview: not saved yet, so no number and no date. */
+export function invoiceFromQuote(quote: Quote, extras: PreviewExtras): InvoiceView {
+  const phone = extras.buyerPhone.trim();
+  return {
+    ...totalsOf(quote),
+    number: null,
+    issuedAt: null,
+    isDraft: true,
+    isCancelled: false,
+    placeOfSupply: extras.placeOfSupply,
+    buyer: phone ? { name: extras.buyerName.trim(), phone, gstin: null } : null,
+    lines: quote.lines.map((l) => {
+      const [name, variant] = splitDescription(l.description);
+      return {
+        key: l.variantId,
+        name,
+        variant,
+        hsnCode: l.hsnCode,
+        qty: l.qty,
+        unitPriceMinor: l.unitPriceMinor,
+        rateBp: l.rateBp,
+        discountMinor: l.lineDiscountMinor + l.billDiscountMinor,
+        totalMinor: l.totalMinor,
+      };
+    }),
+    payments: extras.payments,
+    notes: "",
+    cancelReason: null,
+  };
+}

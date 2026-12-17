@@ -1,10 +1,9 @@
 "use client";
 
 import type { AttributeDefinition } from "@/api/retail.types";
+import { inputClass } from "@/components/ui/TextInput";
 
 /* Style-level attributes (brand, category, season…) from the store's definitions: lists for enums, text otherwise. */
-
-const inputClass = "min-h-11 rounded-card border border-line bg-surface px-3 text-fg";
 
 export function AttributeFields({
   definitions,
@@ -17,10 +16,10 @@ export function AttributeFields({
 }) {
   return (
     <fieldset className="grid gap-3 sm:grid-cols-2">
-      <legend className="mb-1 font-medium text-fg">Details</legend>
+      <legend className="sr-only">Details</legend>
       {definitions.map((d) => (
-        <label key={d.key} className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-fg">
+        <label key={d.key} className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-muted">
             {d.label}
             {d.isRequired ? " *" : ""}
           </span>

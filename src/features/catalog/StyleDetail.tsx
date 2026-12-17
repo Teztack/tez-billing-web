@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import type { StyleWithVariants } from "@/api/retail.types";
-import { Button, ErrorState, Spinner, TextInput } from "@/components/ui";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Button, Card, ErrorState, Spinner, TextInput } from "@/components/ui";
+import { StockIcon } from "@/assets/icons";
 import { useReceiveStock, useStyle } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
 import { axesText, formatInr } from "@/lib/retail";
@@ -15,86 +16,90 @@ import { axesText, formatInr } from "@/lib/retail";
 
 const DIGITS = /^\d*$/;
 
+function VariantTable({ style, qty, onQty }: { style: StyleWithVariants; qty: Record<string, string>; onQty: (id: string, value: string) => void }) {
+  return (
+    <table className="w-full text-sm">
+      <caption className="sr-only">Variants</caption>
+      <thead>
+        <tr className="border-b border-line text-left text-xs text-muted">
+          <th className="py-2 font-medium">Variant</th>
+          <th className="py-2 font-medium">SKU</th>
+          <th className="py-2 font-medium">Barcode</th>
+          <th className="py-2 text-right font-medium">Price</th>
+          <th className="py-2 font-medium">Received</th>
+        </tr>
+      </thead>
+      <tbody>
+        {style.variants.map((v) => (
+          <tr key={v.id} className="border-b border-line last:border-b-0">
+            <td className="py-2 font-medium text-fg">{axesText(v.axes)}</td>
+            <td className="py-2 text-muted">{v.sku}</td>
+            <td className="py-2 font-mono text-muted">{v.barcode}</td>
+            <td className="py-2 text-right text-fg">{formatInr(v.priceMinor)}</td>
+            <td className="py-2">
+              <label>
+                <span className="sr-only">Quantity received of {axesText(v.axes)}</span>
+                <input
+                  value={qty[v.id] ?? ""}
+                  onChange={(e) => DIGITS.test(e.target.value) && onQty(v.id, e.target.value)}
+                  inputMode="numeric"
+                  placeholder="0"
+                  className="w-20 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-fg shadow-sm"
+                />
+              </label>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function StockIn({ slug, style }: { slug: string; style: StyleWithVariants }) {
   const receive = useReceiveStock(slug);
   const [supplier, setSupplier] = useState("");
   const [qty, setQty] = useState<Record<string, string>>({});
   const lines = style.variants.map((v) => ({ variantId: v.id, qty: Number(qty[v.id] ?? 0), unitCostMinor: v.costMinor })).filter((l) => l.qty > 0);
   return (
-    <section aria-labelledby="stock-heading" className="flex flex-col gap-3">
-      <h2 id="stock-heading" className="text-lg font-medium text-fg">
-        Variants and stock in
-      </h2>
-      <table className="w-full text-sm">
-        <caption className="sr-only">Variants</caption>
-        <thead>
-          <tr className="border-b border-line text-left text-muted">
-            <th className="py-2">Variant</th>
-            <th className="py-2">SKU</th>
-            <th className="py-2">Barcode</th>
-            <th className="py-2 text-right">Price</th>
-            <th className="py-2">Received</th>
-          </tr>
-        </thead>
-        <tbody>
-          {style.variants.map((v) => (
-            <tr key={v.id} className="border-b border-line">
-              <td className="py-2 text-fg">{axesText(v.axes)}</td>
-              <td className="py-2 text-muted">{v.sku}</td>
-              <td className="py-2 font-mono text-muted">{v.barcode}</td>
-              <td className="py-2 text-right text-fg">{formatInr(v.priceMinor)}</td>
-              <td className="py-2">
-                <label>
-                  <span className="sr-only">Quantity received of {axesText(v.axes)}</span>
-                  <input
-                    value={qty[v.id] ?? ""}
-                    onChange={(e) => DIGITS.test(e.target.value) && setQty((q) => ({ ...q, [v.id]: e.target.value }))}
-                    inputMode="numeric"
-                    className="w-20 rounded-card border border-line bg-surface px-2 py-1 text-fg"
-                  />
-                </label>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="flex items-end gap-2">
-        <TextInput className="flex-1" label="Supplier" value={supplier} onChange={setSupplier} />
-        <Button
-          isDisabled={lines.length === 0 || !supplier.trim() || receive.isPending}
-          onPress={() => receive.mutate({ supplier, lines }, { onSuccess: () => setQty({}) })}
-        >
-          Save stock in
-        </Button>
+    <Card as="section" title="Variants and stock in" description="Type the quantity received for each variant, then the supplier, and save.">
+      <div className="flex flex-col gap-4">
+        <VariantTable style={style} qty={qty} onQty={(id, value) => setQty((q) => ({ ...q, [id]: value }))} />
+        <div className="flex items-end gap-2">
+          <TextInput className="flex-1" label="Supplier" value={supplier} onChange={setSupplier} placeholder="e.g. Tirupur Mills" />
+          <Button
+            isDisabled={lines.length === 0 || !supplier.trim() || receive.isPending}
+            onPress={() => receive.mutate({ supplier, lines }, { onSuccess: () => setQty({}) })}
+          >
+            <StockIcon aria-hidden="true" /> Save stock in
+          </Button>
+        </div>
+        {receive.isSuccess ? (
+          <p role="status" className="text-sm text-fg">
+            Received {receive.data.units} pieces.
+          </p>
+        ) : null}
+        {receive.error ? <ErrorState message={receive.error.message} /> : null}
       </div>
-      {receive.isSuccess ? (
-        <p role="status" className="text-fg">
-          Received {receive.data.units} pieces.
-        </p>
-      ) : null}
-      {receive.error ? <ErrorState message={receive.error.message} /> : null}
-    </section>
+    </Card>
   );
 }
+
+const detailsText = (style: StyleWithVariants) =>
+  [`HSN ${style.hsnCode}`, `MRP ${formatInr(style.mrpMinor)}`, `Price ${formatInr(style.priceMinor)}`, ...Object.values(style.attributes).map(String)].join(
+    " · ",
+  );
 
 export function StyleDetail({ slug, styleId }: { slug: string; styleId: string }) {
   const { data, error, isPending } = useStyle(slug, styleId);
   if (isPending) return <Spinner label="Loading the style" />;
   if (error || !data) return <ErrorState message={error?.message ?? "Not found"} requestId={error instanceof ApiError ? error.requestId : undefined} />;
   return (
-    <div className="flex flex-col gap-4">
-      <Link href="/catalog" className="text-fg underline">
-        ← Catalog
-      </Link>
-      <h1 className="text-2xl font-semibold text-fg">
-        {data.code} · {data.name}
-      </h1>
-      <p className="text-muted">
-        HSN {data.hsnCode} · MRP {formatInr(data.mrpMinor)} · Price {formatInr(data.priceMinor)} ·{" "}
-        {Object.entries(data.attributes)
-          .map(([k, v]) => `${k}: ${String(v)}`)
-          .join(" · ")}
-      </p>
+    <div>
+      <PageHeader
+        title={`${data.code} · ${data.name}`}
+        description={detailsText(data)}
+        crumbs={[{ label: "Catalog", href: "/catalog" }, { label: data.code }]}
+      />
       <StockIn slug={slug} style={data} />
     </div>
   );

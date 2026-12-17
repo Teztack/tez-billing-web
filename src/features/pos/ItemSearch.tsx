@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { lookupBarcode, searchItems } from "@/api/account/billing.api";
 import type { LookupItem } from "@/api/retail.types";
 import { TextInput } from "@/components/ui";
+import { BarcodeIcon } from "@/assets/icons";
 import { ApiError } from "@/lib/api-client";
 import { axesText, formatInr } from "@/lib/retail";
 
@@ -68,17 +69,19 @@ export function ItemSearch({ slug, onAdd }: { slug: string; onAdd: (item: Lookup
         onChange={setText}
         onKeyDown={onKeyDown}
         type="search"
-        placeholder="Scan, or type name / style code / SKU and press Enter"
+        icon={<BarcodeIcon />}
+        isLabelHidden
+        placeholder="Scan a barcode, or type name / style code / SKU and press Enter"
         error={message}
       />
       {results.length > 0 ? (
-        <ul aria-label="Search results" className="max-h-72 overflow-auto rounded-card border border-line">
+        <ul aria-label="Search results" className="max-h-72 overflow-auto rounded-lg border border-line bg-surface shadow-sm">
           {results.map((r) => (
             <li key={r.id} className="border-b border-line last:border-b-0">
               <button
                 type="button"
                 onClick={() => add(r)}
-                className="flex w-full justify-between gap-4 p-3 text-left hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex w-full justify-between gap-4 p-3 text-left text-sm hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <span>
                   <span className="font-medium text-fg">{r.styleName}</span> <span className="text-muted">{axesText(r.axes)}</span>

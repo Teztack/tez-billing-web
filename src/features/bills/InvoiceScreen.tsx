@@ -1,14 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Bill, StoreSettings } from "@/api/retail.types";
-import { Button, ErrorState, Spinner, TextInput } from "@/components/ui";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Button, Card, ErrorState, Spinner, TextInput } from "@/components/ui";
+import { DeleteIcon, PrintIcon } from "@/assets/icons";
+import { inputClass } from "@/components/ui/TextInput";
+import { InvoiceDocument } from "@/features/shared/invoice/InvoiceDocument";
+import { invoiceFromBill } from "@/features/shared/invoice/invoice-view";
 import { useBill, useMe, useStoreSettings } from "@/hooks/use-billing";
 import { useCancelBill } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
 import { canManage } from "@/lib/retail";
-import { InvoiceDocument } from "./InvoiceDocument";
+
+const STATUS_TEXT: Record<string, string> = { final: "Saved", held: "Held", cancelled: "Cancelled" };
 
 /*
   One bill: the printable invoice, print on A4 or thermal, and (managers) cancel
@@ -23,30 +28,31 @@ function CancelForm({ slug, billId }: { slug: string; billId: string }) {
   const cancel = useCancelBill(slug);
   const [reason, setReason] = useState("");
   return (
-    <div className="no-print flex items-end gap-2">
-      <TextInput className="flex-1" label="Reason for cancelling" value={reason} onChange={setReason} error={cancel.error?.message} />
-      <Button variant="secondary" isDisabled={reason.trim().length < MIN_REASON || cancel.isPending} onPress={() => cancel.mutate({ id: billId, reason })}>
-        Cancel bill
-      </Button>
-    </div>
+    <Card as="section" title="Cancel this bill" description="Stock and credit are reversed; the invoice number is kept, marked cancelled." className="no-print">
+      <div className="flex items-end gap-2">
+        <TextInput className="flex-1" label="Reason for cancelling" value={reason} onChange={setReason} error={cancel.error?.message} />
+        <Button variant="secondary" isDisabled={reason.trim().length < MIN_REASON || cancel.isPending} onPress={() => cancel.mutate({ id: billId, reason })}>
+          <DeleteIcon aria-hidden="true" /> Cancel bill
+        </Button>
+      </div>
+    </Card>
   );
 }
 
-function Toolbar({ paper, onPaper }: { paper: Paper; onPaper: (paper: Paper) => void }) {
+function PrintActions({ paper, onPaper }: { paper: Paper; onPaper: (paper: Paper) => void }) {
   return (
-    <div className="no-print flex flex-wrap items-center gap-2">
-      <Link href="/pos" className="text-fg underline">
-        ← New bill
-      </Link>
-      <label className="ml-auto flex items-center gap-2 text-fg">
+    <>
+      <label className="flex items-center gap-2 text-sm text-muted">
         Paper
-        <select value={paper} onChange={(e) => onPaper(e.target.value as Paper)} className="min-h-11 rounded-card border border-line bg-surface px-2 text-fg">
+        <select value={paper} onChange={(e) => onPaper(e.target.value as Paper)} className={`${inputClass} w-40`}>
           <option value="thermal">Thermal 80 mm</option>
           <option value="a4">A4</option>
         </select>
       </label>
-      <Button onPress={() => window.print()}>Print</Button>
-    </div>
+      <Button onPress={() => window.print()}>
+        <PrintIcon aria-hidden="true" /> Print
+      </Button>
+    </>
   );
 }
 
@@ -61,10 +67,17 @@ interface LoadedProps {
 function LoadedInvoice({ slug, bill, store, storeName, canCancel }: LoadedProps) {
   const [paper, setPaper] = useState<Paper>("thermal");
   return (
-    <div className={`flex flex-col gap-4 paper-${paper}`}>
-      <Toolbar paper={paper} onPaper={setPaper} />
-      <InvoiceDocument bill={bill} store={store} storeName={storeName} />
-      {canCancel && bill.status === "final" ? <CancelForm slug={slug} billId={bill.id} /> : null}
+    <div className={`paper-${paper}`}>
+      <PageHeader
+        title={bill.invoiceNumber ?? "Held bill"}
+        description={`${STATUS_TEXT[bill.status] ?? bill.status} · ${bill.counter}`}
+        crumbs={[{ label: "Bills", href: "/bills" }, { label: bill.invoiceNumber ?? "Held bill" }]}
+        actions={<PrintActions paper={paper} onPaper={setPaper} />}
+      />
+      <div className="mx-auto flex max-w-3xl flex-col gap-4">
+        <InvoiceDocument view={invoiceFromBill(bill)} store={store} storeName={storeName} />
+        {canCancel && bill.status === "final" ? <CancelForm slug={slug} billId={bill.id} /> : null}
+      </div>
     </div>
   );
 }

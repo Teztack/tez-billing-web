@@ -2,7 +2,8 @@
 
 import { getBill } from "@/api/account/billing.api";
 import type { Bill, LookupItem } from "@/api/retail.types";
-import { Button } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
+import { HoldIcon } from "@/assets/icons";
 import { useBills, useDiscardHeld } from "@/hooks/use-billing";
 import { formatInr } from "@/lib/retail";
 import type { CartState } from "./cart-state";
@@ -53,27 +54,25 @@ export function HeldBills({ slug, onResume }: { slug: string; onResume: (state: 
   }
 
   return (
-    <section aria-labelledby="held-heading" className="rounded-card border border-line p-3">
-      <h2 id="held-heading" className="mb-2 font-medium text-fg">
-        Held bills ({held.length})
-      </h2>
-      <ul className="flex flex-col gap-2">
+    <Card as="section" title={`Held bills (${held.length})`} description="Parked at any counter: resume to finish, or discard.">
+      <ul className="flex flex-col divide-y divide-line">
         {held.map((b) => (
-          <li key={b.id} className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-fg">
-              {b.counter} · {formatInr(b.totalMinor)}
+          <li key={b.id} className="flex items-center justify-between gap-2 py-2 text-sm first:pt-0 last:pb-0">
+            <span className="flex items-center gap-2 text-fg [&_svg]:size-4">
+              <HoldIcon aria-hidden="true" className="text-muted" />
+              {b.counter} · <span className="font-medium">{formatInr(b.totalMinor)}</span>
             </span>
             <span className="flex gap-2">
-              <Button variant="secondary" onPress={() => void resume(b.id)}>
+              <Button variant="secondary" size="sm" onPress={() => void resume(b.id)}>
                 Resume
               </Button>
-              <Button variant="secondary" onPress={() => discard.mutate(b.id)}>
+              <Button variant="ghost" size="sm" onPress={() => discard.mutate(b.id)}>
                 Discard
               </Button>
             </span>
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

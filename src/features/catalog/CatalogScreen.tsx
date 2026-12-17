@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Style } from "@/api/retail.types";
-import { Button, EmptyState, ErrorState, Spinner } from "@/components/ui";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Button, Card, EmptyState, ErrorState, Spinner } from "@/components/ui";
+import { PlusIcon } from "@/assets/icons";
 import { useAttributes, useInstallDomain, useStyles } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
 import { formatInr } from "@/lib/retail";
@@ -38,20 +40,20 @@ function StyleTable({ rows }: { rows: Style[] }) {
     <table className="w-full text-sm">
       <caption className="sr-only">Styles</caption>
       <thead>
-        <tr className="border-b border-line text-left text-muted">
-          <th className="py-2">Code</th>
-          <th className="py-2">Name</th>
-          <th className="py-2">Category</th>
-          <th className="py-2 text-right">MRP</th>
-          <th className="py-2 text-right">Price</th>
-          <th className="py-2 text-right">Margin</th>
+        <tr className="border-b border-line text-left text-xs text-muted">
+          <th className="py-2 font-medium">Code</th>
+          <th className="py-2 font-medium">Name</th>
+          <th className="py-2 font-medium">Category</th>
+          <th className="py-2 text-right font-medium">MRP</th>
+          <th className="py-2 text-right font-medium">Price</th>
+          <th className="py-2 text-right font-medium">Margin</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((s) => (
-          <tr key={s.id} className="border-b border-line">
-            <td className="py-2">
-              <Link href={`/catalog/${s.id}`} className="text-fg underline">
+          <tr key={s.id} className="border-b border-line last:border-b-0 hover:bg-surface-raised">
+            <td className="py-2.5">
+              <Link href={`/catalog/${s.id}`} className="font-medium text-fg hover:underline">
                 {s.code}
               </Link>
             </td>
@@ -71,21 +73,42 @@ export function CatalogScreen({ slug }: { slug: string }) {
   const [page] = useState(1);
   const attributes = useAttributes(slug);
   const styles = useStyles(slug, page);
+  const newStyle = (
+    <Link
+      href="/catalog/new"
+      className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg shadow-sm hover:bg-accent/90 [&_svg]:size-4"
+    >
+      <PlusIcon aria-hidden="true" /> New style
+    </Link>
+  );
+  return (
+    <section aria-labelledby="catalog-heading">
+      <PageHeader
+        titleId="catalog-heading"
+        title="Catalog"
+        description="Styles with their sizes and colours. Cost and margin are visible to managers only."
+        crumbs={[{ label: "Catalog" }]}
+        actions={newStyle}
+      />
+      <CatalogBody slug={slug} attributes={attributes} styles={styles} />
+    </section>
+  );
+}
+
+interface BodyProps {
+  slug: string;
+  attributes: ReturnType<typeof useAttributes>;
+  styles: ReturnType<typeof useStyles>;
+}
+
+function CatalogBody({ slug, attributes, styles }: BodyProps) {
   if (attributes.isPending || styles.isPending) return <Spinner label="Loading the catalog" />;
   const error = attributes.error ?? styles.error;
   if (error) return <ErrorState message={error.message} requestId={error instanceof ApiError ? error.requestId : undefined} />;
   if ((attributes.data ?? []).length === 0) return <Setup slug={slug} />;
   return (
-    <section aria-labelledby="catalog-heading" className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <h1 id="catalog-heading" className="text-2xl font-semibold text-fg">
-          Catalog
-        </h1>
-        <Link href="/catalog/new" className="rounded-card bg-accent px-4 py-2 font-medium text-accent-fg">
-          New style
-        </Link>
-      </div>
+    <Card>
       <StyleTable rows={styles.data?.data ?? []} />
-    </section>
+    </Card>
   );
 }

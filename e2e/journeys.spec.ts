@@ -19,13 +19,18 @@ test("a cashier scans an item, takes cash and gets a GST invoice", async ({ page
   await page.goto("/pos");
   await signIn(page);
   const scan = page.getByLabel("Scan barcode or search item");
+  // The scan box focuses itself once the page is live: a scanner can start right away
+  await expect(scan).toBeFocused();
   await scan.fill("2000000000015");
   await scan.press("Enter");
   await expect(page.getByRole("table", { name: "Items on this bill" })).toContainText("Cotton Kurta");
   await scan.fill("2000000000015");
   await scan.press("Enter");
   await expect(page.getByLabel(/Quantity of Cotton Kurta/)).toHaveText("2");
-  await expect(page.getByLabel("Bill totals")).toContainText("₹2,598.00");
+  // The live invoice preview shows the GST totals before anything is saved
+  const preview = page.getByRole("complementary", { name: "Invoice preview" });
+  await expect(preview).toContainText("₹2,598.00");
+  await expect(preview).toContainText("GSTIN 33AAACB1234C1Z5");
   await page.getByRole("button", { name: "Fill" }).first().click();
   await page.getByRole("button", { name: "Save & print" }).click();
   await expect(page.getByRole("article", { name: /Invoice ACM\// })).toContainText("TAX INVOICE");

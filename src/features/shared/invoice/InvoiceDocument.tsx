@@ -1,0 +1,166 @@
+import type { StoreSettings } from "@/api/retail.types";
+import { formatInr, formatRate } from "@/lib/retail";
+import type { InvoiceView } from "./invoice-view";
+
+/*
+  The GST tax invoice (CGST rules, rule 46): supplier name, address and GSTIN,
+  invoice number and date, buyer (and GSTIN for B2B), place of supply, HSN,
+  quantity, tax rate and amounts, total. Pure markup: the same document is the
+  counter's live preview and prints on A4 or 80 mm thermal (print CSS in globals.css).
+*/
+
+const PAYMENT_LABEL: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card", wallet: "Wallet", credit: "Credit (due)" };
+
+const dateText = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "On saving");
+
+function Label({ children }: { children: string }) {
+  return <p className="text-xs text-muted">{children}</p>;
+}
+
+function Title({ view, storeName }: { view: InvoiceView; storeName: string }) {
+  const title = view.isCancelled ? "TAX INVOICE — CANCELLED" : "TAX INVOICE";
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        <p className="text-2xl font-bold tracking-tight text-fg">{title}</p>
+        <p className="mt-1 text-xs text-muted">
+          Invoice number <span className="font-medium text-fg">{view.number ?? (view.isDraft ? "assigned on saving" : "—")}</span>
+        </p>
+      </div>
+      <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-lg font-bold text-accent-fg">
+        {storeName.slice(0, 1).toUpperCase()}
+      </span>
+    </div>
+  );
+}
+
+function Parties({ view, store, storeName }: { view: InvoiceView; store: StoreSettings; storeName: string }) {
+  return (
+    <div className="grid grid-cols-2 gap-4 text-xs">
+      <div>
+        <Label>Billed by</Label>
+        <p className="font-semibold text-fg">{store.legalName || storeName}</p>
+        <p className="text-muted">{store.gstin ? `GSTIN ${store.gstin}` : "GSTIN not set"}</p>
+        {store.address ? <p className="whitespace-pre-line text-muted">{store.address}</p> : null}
+        {store.phone ? <p className="text-muted">{store.phone}</p> : null}
+      </div>
+      <div>
+        <Label>Billed to</Label>
+        <p className="font-semibold text-fg">{view.buyer ? view.buyer.name || "Customer" : "Walk-in customer"}</p>
+        {view.buyer ? <p className="text-muted">{view.buyer.phone}</p> : null}
+        {view.buyer?.gstin ? <p className="text-muted">GSTIN {view.buyer.gstin}</p> : null}
+      </div>
+      <div>
+        <Label>Date issued</Label>
+        <p className="font-semibold text-fg">{dateText(view.issuedAt)}</p>
+      </div>
+      <div>
+        <Label>Place of supply</Label>
+        <p className="font-semibold text-fg">State {view.placeOfSupply}</p>
+      </div>
+    </div>
+  );
+}
+
+function Lines({ view }: { view: InvoiceView }) {
+  return (
+    <div>
+      <Label>Items</Label>
+      <table className="mt-1 w-full text-xs">
+        <caption className="sr-only">Items</caption>
+        <thead>
+          <tr className="border-y border-line bg-surface-raised text-left text-muted">
+            <th className="px-2 py-1.5 font-medium">Item</th>
+            <th className="px-2 py-1.5 text-right font-medium">Qty</th>
+            <th className="px-2 py-1.5 text-right font-medium">GST</th>
+            <th className="px-2 py-1.5 text-right font-medium">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {view.lines.map((l) => (
+            <tr key={l.key} className="border-b border-line align-top">
+              <td className="px-2 py-1.5">
+                <span className="font-medium text-fg">{l.name}</span> <span className="text-muted">{l.variant}</span>
+                <span className="block text-muted">
+                  HSN {l.hsnCode} · {formatInr(l.unitPriceMinor)} each{l.discountMinor > 0 ? ` · disc. ${formatInr(l.discountMinor)}` : ""}
+                </span>
+              </td>
+              <td className="px-2 py-1.5 text-right text-fg">{l.qty}</td>
+              <td className="px-2 py-1.5 text-right text-fg">{formatRate(l.rateBp)}</td>
+              <td className="px-2 py-1.5 text-right text-fg">{formatInr(l.totalMinor)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function taxRows(view: InvoiceView): Array<[string, number]> {
+  if (view.igstMinor > 0) return [["IGST", view.igstMinor]];
+  return [
+    ["CGST", view.cgstMinor],
+    ["SGST", view.sgstMinor],
+  ];
+}
+
+function Totals({ view }: { view: InvoiceView }) {
+  const rows: Array<[string, number]> = [
+    ["Subtotal", view.grossMinor],
+    ["Discount", -view.discountMinor],
+    ["Taxable value", view.taxableMinor],
+    ...taxRows(view),
+    ["Round off", view.roundOffMinor],
+  ];
+  return (
+    <dl className="ml-auto flex w-full max-w-64 flex-col gap-1 text-xs">
+      {rows
+        .filter(([, v]) => v !== 0)
+        .map(([label, v]) => (
+          <div key={label} className="flex justify-between">
+            <dt className="text-muted">{label}</dt>
+            <dd className="text-fg">{formatInr(v)}</dd>
+          </div>
+        ))}
+      <div className="flex justify-between border-t border-line pt-1.5 text-sm font-bold text-fg">
+        <dt>Grand total</dt>
+        <dd>{formatInr(view.totalMinor)}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function Footer({ view }: { view: InvoiceView }) {
+  return (
+    <div className="flex flex-col gap-2 text-xs">
+      {view.notes ? <p className="rounded-md border border-line px-2 py-1.5 text-muted">Note: {view.notes}</p> : null}
+      {view.cancelReason ? <p className="text-danger">Cancelled: {view.cancelReason}</p> : null}
+      {view.payments.length > 0 ? (
+        <div>
+          <Label>Payment</Label>
+          {view.payments.map((p, i) => (
+            <p key={`${p.mode}-${i}`} className="text-fg">
+              {PAYMENT_LABEL[p.mode] ?? p.mode}: {formatInr(p.amountMinor)}
+            </p>
+          ))}
+        </div>
+      ) : null}
+      <p className="text-center text-muted">Thank you for shopping with us.</p>
+    </div>
+  );
+}
+
+export function InvoiceDocument({ view, store, storeName }: { view: InvoiceView; store: StoreSettings; storeName: string }) {
+  return (
+    <article
+      aria-label={`Invoice ${view.number ?? "preview"}`}
+      className="invoice flex flex-col gap-5 rounded-card border border-line bg-surface p-6 text-fg shadow-sm"
+    >
+      <Title view={view} storeName={storeName} />
+      <Parties view={view} store={store} storeName={storeName} />
+      <Lines view={view} />
+      <Totals view={view} />
+      <Footer view={view} />
+    </article>
+  );
+}

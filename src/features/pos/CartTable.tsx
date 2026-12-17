@@ -3,7 +3,10 @@
 import { useState } from "react";
 import type { QuoteLine } from "@/api/retail.types";
 import { axesText, formatInr, formatRate, parsePercent, percentText } from "@/lib/retail";
+import { AlertIcon, DeleteIcon, MinusIcon, PlusIcon } from "@/assets/icons";
 import type { CartAction, CartItem } from "./cart-state";
+
+const STEP_BUTTON = "flex size-8 items-center justify-center text-fg hover:bg-surface-raised [&_svg]:size-3.5";
 
 /*
   The bill lines: quantity −/+, a % discount per line, the priced total from the
@@ -31,7 +34,8 @@ function DiscountCell({ line, dispatch }: Omit<RowProps, "priced">) {
         value={text}
         onChange={(e) => commit(e.target.value)}
         inputMode="decimal"
-        className="w-14 rounded-card border border-line bg-surface px-2 py-1 text-right text-fg"
+        placeholder="0"
+        className="w-14 rounded-lg border border-line bg-surface px-2 py-1 text-right text-sm text-fg shadow-sm"
       />
       <span aria-hidden="true" className="text-muted">
         %
@@ -51,29 +55,33 @@ function CartRow({ line, priced, dispatch }: RowProps) {
           {line.item.sku} · HSN {line.item.hsnCode}
           {priced ? ` · GST ${formatRate(priced.rateBp)}` : ""}
         </span>
-        {priced?.isShort ? <span className="block text-xs text-danger">Only {priced.onHand} in stock: sale allowed, check the shelf</span> : null}
+        {priced?.isShort ? (
+          <span className="mt-1 inline-flex items-center gap-1 text-xs text-danger [&_svg]:size-3">
+            <AlertIcon aria-hidden="true" /> Only {priced.onHand} in stock: sale allowed, check the shelf
+          </span>
+        ) : null}
       </td>
       <td className="py-2 pr-2 text-right text-fg">{formatInr(line.item.priceMinor)}</td>
       <td className="py-2 pr-2">
-        <div className="flex items-center gap-1">
+        <div className="inline-flex items-center rounded-lg border border-line">
           <button
             type="button"
             aria-label={`One less ${name}`}
             onClick={() => dispatch({ type: "setQty", variantId: id, qty: line.qty - 1 })}
-            className="size-8 rounded-card border border-line text-fg"
+            className={STEP_BUTTON}
           >
-            −
+            <MinusIcon aria-hidden="true" />
           </button>
-          <span aria-label={`Quantity of ${name}`} className="w-8 text-center text-fg">
+          <span aria-label={`Quantity of ${name}`} className="w-8 text-center text-sm font-medium text-fg">
             {line.qty}
           </span>
           <button
             type="button"
             aria-label={`One more ${name}`}
             onClick={() => dispatch({ type: "setQty", variantId: id, qty: line.qty + 1 })}
-            className="size-8 rounded-card border border-line text-fg"
+            className={STEP_BUTTON}
           >
-            +
+            <PlusIcon aria-hidden="true" />
           </button>
         </div>
       </td>
@@ -86,9 +94,9 @@ function CartRow({ line, priced, dispatch }: RowProps) {
           type="button"
           aria-label={`Remove ${name}`}
           onClick={() => dispatch({ type: "remove", variantId: id })}
-          className="rounded-card px-2 text-danger"
+          className={`${STEP_BUTTON} rounded-lg text-muted hover:text-fg`}
         >
-          ✕
+          <DeleteIcon aria-hidden="true" />
         </button>
       </td>
     </tr>
@@ -101,12 +109,12 @@ export function CartTable({ items, priced, dispatch }: { items: CartItem[]; pric
     <table className="w-full text-sm">
       <caption className="sr-only">Items on this bill</caption>
       <thead>
-        <tr className="border-b border-line text-left text-muted">
-          <th className="py-2">Item</th>
-          <th className="py-2 text-right">Price</th>
-          <th className="py-2">Qty</th>
-          <th className="py-2">Disc.</th>
-          <th className="py-2 text-right">Amount</th>
+        <tr className="border-b border-line text-left text-xs text-muted">
+          <th className="py-2 font-medium">Item</th>
+          <th className="py-2 text-right font-medium">Price</th>
+          <th className="py-2 font-medium">Qty</th>
+          <th className="py-2 font-medium">Disc.</th>
+          <th className="py-2 text-right font-medium">Amount</th>
           <th className="py-2">
             <span className="sr-only">Remove</span>
           </th>

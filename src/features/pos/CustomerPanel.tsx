@@ -4,6 +4,7 @@ import { useState } from "react";
 import { findCustomer } from "@/api/account/billing.api";
 import type { Customer } from "@/api/retail.types";
 import { TextInput } from "@/components/ui";
+import { PhoneIcon, UserIcon } from "@/assets/icons";
 import { formatInr } from "@/lib/retail";
 
 /*
@@ -13,7 +14,14 @@ import { formatInr } from "@/lib/retail";
 
 const MIN_PHONE_DIGITS = 10;
 
-export function CustomerPanel({ slug, phone, name, onChange }: { slug: string; phone: string; name: string; onChange: (phone: string, name: string) => void }) {
+interface CustomerPanelProps {
+  slug: string;
+  phone: string;
+  name: string;
+  onChange: (phone: string, name: string) => void;
+}
+
+export function CustomerPanel({ slug, phone, name, onChange }: CustomerPanelProps) {
   const [known, setKnown] = useState<Customer | null>(null);
 
   function changePhone(next: string) {
@@ -30,10 +38,9 @@ export function CustomerPanel({ slug, phone, name, onChange }: { slug: string; p
 
   const hint = known ? `Returning customer${known.creditDueMinor > 0 ? ` · owes ${formatInr(known.creditDueMinor)}` : ""}` : undefined;
   return (
-    <fieldset className="grid gap-2 sm:grid-cols-2">
-      <legend className="mb-1 text-sm font-medium text-fg">Customer (optional)</legend>
-      <TextInput label="Phone" type="tel" inputMode="tel" value={phone} onChange={changePhone} hint={hint} />
-      <TextInput label="Name" value={name} onChange={(v) => onChange(phone, v)} />
-    </fieldset>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <TextInput label="Phone" icon={<PhoneIcon />} type="tel" inputMode="tel" value={phone} onChange={changePhone} hint={hint} placeholder="98765 43210" />
+      <TextInput label="Name" icon={<UserIcon />} value={name} onChange={(v) => onChange(phone, v)} placeholder="Walk-in customer" />
+    </div>
   );
 }

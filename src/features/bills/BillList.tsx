@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import type { BillSummary } from "@/api/retail.types";
 import type { PageInfo } from "@/api/types";
-import { EmptyState, ErrorState, Spinner } from "@/components/ui";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui";
+import { inputClass } from "@/components/ui/TextInput";
 import { useBills } from "@/hooks/use-billing";
 import { ApiError } from "@/lib/api-client";
 import { formatInr } from "@/lib/retail";
@@ -28,25 +30,27 @@ function BillTable({ bills }: { bills: BillSummary[] }) {
     <table className="w-full text-sm">
       <caption className="sr-only">Bills</caption>
       <thead>
-        <tr className="border-b border-line text-left text-muted">
-          <th className="py-2">Invoice</th>
-          <th className="py-2">When</th>
-          <th className="py-2">Counter</th>
-          <th className="py-2">Status</th>
-          <th className="py-2 text-right">Total</th>
+        <tr className="border-b border-line text-left text-xs text-muted">
+          <th className="py-2 font-medium">Invoice</th>
+          <th className="py-2 font-medium">When</th>
+          <th className="py-2 font-medium">Counter</th>
+          <th className="py-2 font-medium">Status</th>
+          <th className="py-2 text-right font-medium">Total</th>
         </tr>
       </thead>
       <tbody>
         {bills.map((b) => (
-          <tr key={b.id} className="border-b border-line">
-            <td className="py-2">
-              <Link href={`/bills/${b.id}`} className="text-fg underline">
+          <tr key={b.id} className="border-b border-line last:border-b-0 hover:bg-surface-raised">
+            <td className="py-2.5">
+              <Link href={`/bills/${b.id}`} className="font-medium text-fg hover:underline">
                 {b.invoiceNumber ?? "Held bill"}
               </Link>
             </td>
             <td className="py-2 text-muted">{whenText(b)}</td>
             <td className="py-2 text-muted">{b.counter}</td>
-            <td className="py-2 text-muted">{STATUS_LABEL[b.status] ?? b.status}</td>
+            <td className="py-2">
+              <span className="rounded-full border border-line px-2 py-0.5 text-xs text-fg">{STATUS_LABEL[b.status] ?? b.status}</span>
+            </td>
             <td className="py-2 text-right text-fg">{formatInr(b.totalMinor)}</td>
           </tr>
         ))}
@@ -57,7 +61,8 @@ function BillTable({ bills }: { bills: BillSummary[] }) {
 
 function Pager({ page, info, onPage }: { page: number; info: PageInfo; onPage: (page: number) => void }) {
   if (info.totalPages <= 1) return null;
-  const buttonClass = "rounded-card border border-line px-3 py-1 text-fg disabled:cursor-not-allowed disabled:border-dashed";
+  const buttonClass =
+    "rounded-lg border border-line bg-surface px-3 py-1 text-sm text-fg shadow-sm hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-50";
   return (
     <nav aria-label="Pages" className="flex gap-2">
       <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} className={buttonClass}>
@@ -75,9 +80,9 @@ function Pager({ page, info, onPage }: { page: number; info: PageInfo; onPage: (
 
 function StatusFilter({ status, onChange }: { status: string; onChange: (status: string) => void }) {
   return (
-    <label className="flex items-center gap-2 text-fg">
+    <label className="flex items-center gap-2 text-sm text-muted">
       Show
-      <select value={status} onChange={(e) => onChange(e.target.value)} className="min-h-11 rounded-card border border-line bg-surface px-2 text-fg">
+      <select value={status} onChange={(e) => onChange(e.target.value)} className={`${inputClass} w-36`}>
         {FILTERS.map((f) => (
           <option key={f.label} value={f.value}>
             {f.label}
@@ -92,24 +97,32 @@ export function BillList({ slug }: { slug: string }) {
   const [status, setStatus] = useState("final");
   const [page, setPage] = useState(1);
   const { data, error, isPending } = useBills(slug, { status: status || undefined, page });
+  const filter = (
+    <StatusFilter
+      status={status}
+      onChange={(next) => {
+        setStatus(next);
+        setPage(1);
+      }}
+    />
+  );
   return (
-    <section aria-labelledby="bills-heading" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <h1 id="bills-heading" className="text-2xl font-semibold text-fg">
-          Bills
-        </h1>
-        <StatusFilter
-          status={status}
-          onChange={(next) => {
-            setStatus(next);
-            setPage(1);
-          }}
-        />
-      </div>
-      {isPending ? <Spinner label="Loading bills" /> : null}
-      {error ? <ErrorState message={error.message} requestId={error instanceof ApiError ? error.requestId : undefined} /> : null}
-      {data ? <BillTable bills={data.data} /> : null}
-      {data ? <Pager page={page} info={data.page} onPage={setPage} /> : null}
+    <section aria-labelledby="bills-heading">
+      <PageHeader
+        titleId="bills-heading"
+        title="Bills"
+        description="Every invoice, newest first. Open one to reprint or cancel it."
+        crumbs={[{ label: "Bills" }]}
+        actions={filter}
+      />
+      <Card>
+        <div className="flex flex-col gap-4">
+          {isPending ? <Spinner label="Loading bills" /> : null}
+          {error ? <ErrorState message={error.message} requestId={error instanceof ApiError ? error.requestId : undefined} /> : null}
+          {data ? <BillTable bills={data.data} /> : null}
+          {data ? <Pager page={page} info={data.page} onPage={setPage} /> : null}
+        </div>
+      </Card>
     </section>
   );
 }

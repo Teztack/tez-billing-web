@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import type { StoreSettings } from "@/api/retail.types";
-import { Button, ErrorState, Spinner, TextInput } from "@/components/ui";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Button, Card, ErrorState, Spinner, TextInput } from "@/components/ui";
+import { inputClass } from "@/components/ui/TextInput";
 import { useMe, useSetPin, useStoreSettings } from "@/hooks/use-billing";
 import { useUpdateSettings } from "@/hooks/use-store-admin";
 import { canManage, parsePercent, percentText, ROLE_LABEL } from "@/lib/retail";
@@ -64,12 +66,12 @@ function SettingsForm({ slug, initial }: { slug: string; initial: StoreSettings 
       {field("invoicePrefix", "Invoice prefix", "Up to 4 letters: KRM → KRM/25-26/000001")}
       {field("cashierMax", "Cashier discount limit (%)")}
       {field("managerMax", "Manager discount limit (%)")}
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-fg">Prices on tags</span>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium text-muted">Prices on tags</span>
         <select
           value={form.pricingMode}
           onChange={(e) => setForm((f) => ({ ...f, pricingMode: e.target.value as Form["pricingMode"] }))}
-          className="min-h-11 rounded-card border border-line bg-surface px-2 text-fg"
+          className={inputClass}
         >
           <option value="inclusive">Include GST (usual for clothing)</option>
           <option value="exclusive">GST added on top</option>
@@ -121,20 +123,27 @@ export function SettingsScreen({ slug }: { slug: string }) {
   const me = useMe(slug);
   if (settings.isPending || me.isPending) return <Spinner label="Loading settings" />;
   if (!settings.data || !me.data) return <ErrorState message={(settings.error ?? me.error)?.message ?? "Could not load settings"} />;
+  const canEdit = canManage(me.data.role);
   return (
-    <section aria-labelledby="settings-heading" className="flex flex-col gap-6">
-      <h1 id="settings-heading" className="text-2xl font-semibold text-fg">
-        Settings
-      </h1>
-      <p className="text-muted">
-        Signed in as {me.data.name} ({ROLE_LABEL[me.data.role]})
-      </p>
-      {canManage(me.data.role) ? (
-        <SettingsForm slug={slug} initial={settings.data} />
-      ) : (
-        <p className="text-fg">Only owners and managers can change store settings.</p>
-      )}
-      {canManage(me.data.role) ? <PinForm slug={slug} /> : null}
+    <section aria-labelledby="settings-heading" className="flex max-w-4xl flex-col gap-4">
+      <PageHeader
+        titleId="settings-heading"
+        title="Settings"
+        description={`Signed in as ${me.data.name} (${ROLE_LABEL[me.data.role]})`}
+        crumbs={[{ label: "Settings" }]}
+      />
+      <Card as="section" title="Store and GST" description="What the invoice prints, how prices include GST, the invoice series and discount limits.">
+        {canEdit ? (
+          <SettingsForm slug={slug} initial={settings.data} />
+        ) : (
+          <p className="text-sm text-fg">Only owners and managers can change store settings.</p>
+        )}
+      </Card>
+      {canEdit ? (
+        <Card as="section" title="Discount approval" description="Your PIN approves a discount above a cashier's limit at the counter.">
+          <PinForm slug={slug} />
+        </Card>
+      ) : null}
     </section>
   );
 }

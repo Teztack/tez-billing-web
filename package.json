@@ -35,6 +35,7 @@
     "@sentry/nextjs": "11.18.0",
     "@tanstack/react-query": "5.100.10",
     "clsx": "2.1.1",
+    "lucide-react": "1.94.0",
     "next": "15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",

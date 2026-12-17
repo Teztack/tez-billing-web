@@ -1,0 +1,30 @@
+import type { ReactNode } from "react";
+import { getSite } from "@/api/public/site.api";
+import { AppShell, type NavItem } from "@/components/layout/AppShell";
+import { BillingIcon, BillsIcon, CatalogIcon, HelpIcon, SettingsIcon } from "@/assets/icons";
+import { serverEnv } from "@/config/env";
+import { UserMenu } from "@/features/shell/UserMenu";
+
+const REVALIDATE_S = 60;
+
+const NAV: NavItem[] = [
+  { href: "/pos", label: "Billing", icon: <BillingIcon /> },
+  { href: "/bills", label: "Bills", icon: <BillsIcon /> },
+  { href: "/catalog", label: "Catalog", icon: <CatalogIcon /> },
+];
+
+const SECONDARY_NAV: NavItem[] = [
+  { href: "/support", label: "Help and support", icon: <HelpIcon /> },
+  { href: "/settings", label: "Settings", icon: <SettingsIcon /> },
+];
+
+/* Staff screens: the sidebar frame (signed-in only — the middleware sends visitors to /login). */
+export default async function StaffLayout({ children, params }: { children: ReactNode; params: Promise<{ tenant: string }> }) {
+  const { tenant } = await params;
+  const site = await getSite(tenant, { baseUrl: serverEnv().API_URL, next: { revalidate: REVALIDATE_S } });
+  return (
+    <AppShell siteName={site.name} nav={NAV} secondaryNav={SECONDARY_NAV} user={<UserMenu slug={tenant} />}>
+      {children}
+    </AppShell>
+  );
+}
