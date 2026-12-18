@@ -2,7 +2,17 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMe } from "@/api/account/me.api";
-import { discardHeldBill, getBill, getStoreSettings, listBills, quoteCart, saveBill, setApprovalPin } from "@/api/account/billing.api";
+import {
+  discardHeldBill,
+  getBill,
+  getStoreSettings,
+  listBillMessages,
+  listBills,
+  quoteCart,
+  saveBill,
+  sendBillOnWhatsapp,
+  setApprovalPin,
+} from "@/api/account/billing.api";
 import type { BillInput, CartLine, Discount } from "@/api/retail.types";
 
 /* React Query hooks for the counter: who I am, store settings, live quotes, bills. */
@@ -41,3 +51,21 @@ export function useDiscardHeld(slug: string) {
 }
 
 export const useSetPin = (slug: string) => useMutation({ mutationFn: (pin: string) => setApprovalPin(slug, pin) });
+
+const MESSAGE_POLL_MS = 5_000;
+
+/** A bill's WhatsApp sends; refreshes every few seconds while one is still on its way. */
+export const useBillMessages = (slug: string, id: string) =>
+  useQuery({
+    queryKey: ["bills", slug, id, "messages"],
+    queryFn: () => listBillMessages(slug, id),
+    refetchInterval: (query) => ((query.state.data ?? []).some((m) => m.status === "queued") ? MESSAGE_POLL_MS : false),
+  });
+
+export function useSendOnWhatsapp(slug: string, id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (phone?: string) => sendBillOnWhatsapp(slug, id, phone),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["bills", slug, id, "messages"] }),
+  });
+}

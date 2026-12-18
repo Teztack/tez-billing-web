@@ -17,6 +17,9 @@ function Label({ children }: { children: string }) {
   return <p className="text-xs text-subtle">{children}</p>;
 }
 
+/** The store details an invoice prints (the e-bill page has only these). */
+export type InvoiceStore = Pick<StoreSettings, "legalName" | "gstin" | "address" | "phone">;
+
 function Title({ view, storeName }: { view: InvoiceView; storeName: string }) {
   const title = view.isCancelled ? "TAX INVOICE — CANCELLED" : "TAX INVOICE";
   return (
@@ -34,7 +37,7 @@ function Title({ view, storeName }: { view: InvoiceView; storeName: string }) {
   );
 }
 
-function Parties({ view, store, storeName }: { view: InvoiceView; store: StoreSettings; storeName: string }) {
+function Parties({ view, store, storeName }: { view: InvoiceView; store: InvoiceStore; storeName: string }) {
   return (
     <div className="grid grid-cols-2 gap-4 text-xs">
       <div>
@@ -151,7 +154,7 @@ function Footer({ view }: { view: InvoiceView }) {
   );
 }
 
-export function InvoiceDocument({ view, store, storeName }: { view: InvoiceView; store: StoreSettings; storeName: string }) {
+export function InvoiceDocument({ view, store, storeName }: { view: InvoiceView; store: InvoiceStore; storeName: string }) {
   return (
     <article
       aria-label={`Invoice ${view.number ?? "preview"}`}

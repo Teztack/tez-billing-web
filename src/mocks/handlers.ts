@@ -10,6 +10,7 @@ import { reportsHandlers } from "./reports-handlers";
 import { returnsHandlers } from "./returns-handlers";
 import { stockHandlers } from "./stock-handlers";
 import { websiteHandlers } from "./website-handlers";
+import { whatsappHandlers } from "./whatsapp-handlers";
 
 /*
   The mock API: MSW handlers shared by unit tests (msw/node), `bun run dev:mock`
@@ -129,4 +130,5 @@ export const handlers = [
   ...cashbookHandlers,
   ...duesHandlers,
   ...filingHandlers,
+  ...whatsappHandlers,
 ];
