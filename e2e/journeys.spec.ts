@@ -102,15 +102,16 @@ test("the owner reads the dashboard and downloads the GST summary", async ({ pag
   await page.goto("/reports");
   await signIn(page);
   await expect(page.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
-  await expect(page.getByText("Net sales")).toBeVisible();
+  await expect(page.getByText("Net sales").first()).toBeVisible();
   await expect(page.getByText("₹54,401.00")).toBeVisible();
   await page.getByRole("button", { name: "Last 7 days" }).click();
   await expect(page.getByRole("button", { name: "Last 7 days" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Show as table" }).click();
   await expect(page.getByRole("table", { name: "Sales by day" })).toContainText("₹23,400.00");
   await page.getByRole("button", { name: "Size" }).click();
+  const gstCard = page.locator("section").filter({ hasText: "GST by HSN and rate" }).last();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download CSV" }).click();
+  await gstCard.getByRole("button", { name: "Download CSV" }).click();
   expect((await download).suggestedFilename()).toMatch(/^gst-\d{4}-\d{2}-\d{2}-to-\d{4}-\d{2}-\d{2}\.csv$/);
 });
 

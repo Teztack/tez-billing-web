@@ -56,7 +56,9 @@ test("a cashier records tea money, and the manager closes the day short", async 
   await page.goto("/expenses");
   await signIn(page);
   await expect(page.getByRole("heading", { level: 1, name: "Expenses" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record expense" })).toBeDisabled();
   await page.getByLabel("Amount (₹)").fill("150");
+  await expect(page.getByRole("button", { name: "Record expense" })).toBeEnabled();
   await page.getByRole("button", { name: "Record expense" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Recorded Tea & snacks · ₹150.00" })).toBeVisible();
   await page.goto("/day-close");
@@ -65,6 +67,7 @@ test("a cashier records tea money, and the manager closes the day short", async 
   await expect(page.getByText("₹7,048.00").first()).toBeVisible();
   await page.getByLabel("Cash counted now (₹)").fill("7000");
   await expect(page.getByText("Short by ₹48.00")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close the day" })).toBeEnabled();
   await page.getByRole("button", { name: "Close the day" }).click();
   await expect(page.getByText("Day closed")).toBeVisible();
 });
@@ -83,9 +86,12 @@ test("the accountant downloads the GSTR-3B summary", async ({ page }) => {
   await page.goto("/reports");
   await signIn(page);
   await expect(page.getByRole("heading", { name: "For your accountant" })).toBeVisible();
-  await page.getByRole("button", { name: "GSTR-3B" }).click();
   const card = page.locator("section").filter({ hasText: "GSTR-3B summary" }).last();
-  await expect(card).toContainText("₹795.26");
+  // A click before the page is interactive is lost: click until the GSTR-3B card shows
+  await expect(async () => {
+    await page.getByRole("button", { name: "GSTR-3B" }).click();
+    await expect(card).toContainText("₹795.26", { timeout: 2000 });
+  }).toPass();
   const download = page.waitForEvent("download");
   await card.getByRole("button", { name: "Download CSV" }).click();
   expect((await download).suggestedFilename()).toMatch(/^gstr-3b-\d{4}-\d{2}-\d{2}-to-\d{4}-\d{2}-\d{2}\.csv$/);
