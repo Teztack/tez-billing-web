@@ -23,9 +23,11 @@ interface Fields {
   stateCode: string;
   address: string;
   opening: string;
+  terms: string;
 }
 
-const EMPTY: Fields = { name: "", contactName: "", phone: "", gstin: "", stateCode: "", address: "", opening: "" };
+const EMPTY: Fields = { name: "", contactName: "", phone: "", gstin: "", stateCode: "", address: "", opening: "", terms: "" };
+const MAX_TERMS = 365;
 
 function problems(f: Fields): Partial<Record<keyof Fields, string>> {
   const gstin = f.gstin.trim().toUpperCase();
@@ -34,6 +36,7 @@ function problems(f: Fields): Partial<Record<keyof Fields, string>> {
     ...(gstin && !GSTIN.test(gstin) ? { gstin: "15 characters, e.g. 33AAACA1234A1Z5" } : {}),
     ...(f.stateCode.trim() && !STATE.test(f.stateCode.trim()) ? { stateCode: "Two digits, e.g. 33 for Tamil Nadu" } : {}),
     ...(opening === null ? { opening: "Type an amount in rupees, e.g. 25000" } : {}),
+    ...(f.terms.trim() && !(/^\d+$/.test(f.terms.trim()) && Number(f.terms) <= MAX_TERMS) ? { terms: "Days, e.g. 30" } : {}),
   };
 }
 
@@ -47,6 +50,7 @@ function toInput(f: Fields) {
     stateCode: f.stateCode.trim() || (gstin ? gstin.slice(0, 2) : undefined),
     address: f.address.trim() || undefined,
     openingBalanceMinor: f.opening.trim() ? (parseRupees(f.opening) ?? 0) : undefined,
+    creditTermsDays: f.terms.trim() ? Number(f.terms) : undefined,
   };
 }
 
@@ -94,14 +98,24 @@ export function SupplierForm({ slug }: { slug: string }) {
             />
           </div>
           <TextArea label="Address (optional)" value={fields.address} onChange={set("address")} rows={2} />
-          <TextInput
-            label="Opening balance (₹, optional)"
-            inputMode="decimal"
-            value={fields.opening}
-            onChange={set("opening")}
-            error={shown.opening}
-            hint="What you already owe this supplier today"
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextInput
+              label="Opening balance (₹, optional)"
+              inputMode="decimal"
+              value={fields.opening}
+              onChange={set("opening")}
+              error={shown.opening}
+              hint="What you already owe this supplier today"
+            />
+            <TextInput
+              label="Credit terms (days, optional)"
+              inputMode="numeric"
+              value={fields.terms}
+              onChange={set("terms")}
+              error={shown.terms}
+              hint="Their bills are due this many days later; 0 = on delivery"
+            />
+          </div>
           {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
           <div>
             <Button type="submit" isLoading={create.isPending}>

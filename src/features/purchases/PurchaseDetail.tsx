@@ -83,8 +83,22 @@ function TotalsCard({ purchase }: { purchase: Purchase }) {
           <dd className="tabular-nums">{formatInr(purchase.totalMinor)}</dd>
         </div>
         <div className="flex justify-between gap-4">
-          <dt className="text-muted">Paid with the bill</dt>
+          <dt className="text-muted">Paid</dt>
           <dd className="tabular-nums">{formatInr(purchase.paidMinor)}</dd>
+        </div>
+        {purchase.returnedMinor > 0 ? (
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted">Returned (debit notes)</dt>
+            <dd className="tabular-nums">{formatInr(purchase.returnedMinor)}</dd>
+          </div>
+        ) : null}
+        <div className="flex justify-between gap-4 font-semibold">
+          <dt>Still to pay</dt>
+          <dd className="tabular-nums">{formatInr(purchase.outstandingMinor)}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-muted">Due</dt>
+          <dd>{dateText(purchase.dueDate)}</dd>
         </div>
       </dl>
     </Card>

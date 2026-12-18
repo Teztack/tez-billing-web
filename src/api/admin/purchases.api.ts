@@ -16,6 +16,8 @@ export interface Supplier {
   /** What the store owes them (negative = an advance paid). */
   balanceDueMinor: number;
   openingBalanceMinor: number;
+  /** Days after a bill's date that it is due (0 = on receipt). */
+  creditTermsDays: number;
   isArchived: boolean;
   createdAt: string;
 }
@@ -29,6 +31,7 @@ export interface SupplierInput {
   address?: string;
   notes?: string;
   openingBalanceMinor?: number;
+  creditTermsDays?: number;
 }
 
 export type SupplierPaymentMode = "cash" | "upi" | "bank" | "cheque";
@@ -64,6 +67,10 @@ export interface PurchaseSummary extends PurchaseAmounts {
   otherChargesMinor: number;
   roundOffMinor: number;
   paidMinor: number;
+  returnedMinor: number;
+  /** Left to pay on this bill. */
+  outstandingMinor: number;
+  dueDate: string;
   notes: string;
   cancelReason: string | null;
   createdAt: string;
@@ -135,16 +142,21 @@ export const getSupplierLedger = async (slug: string, supplierId: string) =>
 export const paySupplier = async (
   slug: string,
   supplierId: string,
-  input: { amountMinor: number; mode: SupplierPaymentMode; reference?: string; paidOn?: string },
+  input: { amountMinor: number; mode: SupplierPaymentMode; reference?: string; paidOn?: string; settle?: Array<{ purchaseId: string; amountMinor: number }> },
   idempotencyKey: string,
 ) => (await request<{ data: Supplier }>(admin(slug, `/suppliers/${id(supplierId)}/payments`), send("POST", input, idempotencyKey))).data;
 
-export const listPurchases = (slug: string, filter: { q?: string; status?: string; supplierId?: string; page?: number }) => {
+export const listPurchases = (
+  slug: string,
+  filter: { q?: string; status?: string; supplierId?: string; isOpen?: boolean; isOverdue?: boolean; page?: number },
+) => {
   const params = new URLSearchParams({ page: String(filter.page ?? 1), pageSize: String(PAGE_SIZE) });
   for (const key of ["q", "status", "supplierId"] as const) {
     const value = filter[key];
     if (value) params.set(key, value);
   }
+  if (filter.isOpen) params.set("isOpen", "true");
+  if (filter.isOverdue) params.set("isOverdue", "true");
   return request<Paged<PurchaseSummary>>(admin(slug, `/purchases?${params.toString()}`));
 };
 
@@ -169,3 +181,8 @@ export const listDebitNotes = async (slug: string, filter: { purchaseId?: string
   if (filter.supplierId) params.set("supplierId", filter.supplierId);
   return (await request<Paged<DebitNote>>(admin(slug, `/debit-notes?${params.toString()}`))).data;
 };
+
+export const deleteSupplier = (slug: string, supplierId: string) => request<null>(admin(slug, `/suppliers/${id(supplierId)}`), { method: "DELETE" });
+
+export const voidSupplierPayment = (slug: string, supplierId: string, paymentId: string, reason: string) =>
+  request<{ data: unknown }>(admin(slug, `/suppliers/${id(supplierId)}/payments/${id(paymentId)}/void`), send("POST", { reason }));

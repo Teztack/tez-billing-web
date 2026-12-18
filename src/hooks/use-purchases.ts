@@ -5,6 +5,7 @@ import {
   cancelPurchase,
   createPurchase,
   createSupplier,
+  deleteSupplier,
   getPurchase,
   getSupplierLedger,
   listDebitNotes,
@@ -13,6 +14,7 @@ import {
   paySupplier,
   returnToSupplier,
   updateSupplier,
+  voidSupplierPayment,
   type PurchaseInput,
   type SupplierInput,
   type SupplierPaymentMode,
@@ -23,7 +25,7 @@ import {
 const SUPPLIERS = "suppliers";
 const PURCHASES = "purchases";
 // Stock and costs change with every purchase: catalog and stock screens refetch too
-const AFFECTED = [SUPPLIERS, PURCHASES, "debit-notes", "styles", "stock"];
+const AFFECTED = [SUPPLIERS, PURCHASES, "debit-notes", "styles", "stock", "dues", "cashbook"];
 
 function useRefreshAll(slug: string) {
   const client = useQueryClient();
@@ -48,13 +50,18 @@ export function useUpdateSupplier(slug: string, id: string) {
 export function usePaySupplier(slug: string, id: string) {
   const refresh = useRefreshAll(slug);
   return useMutation({
-    mutationFn: (v: { amountMinor: number; mode: SupplierPaymentMode; reference?: string; idempotencyKey: string }) =>
-      paySupplier(slug, id, { amountMinor: v.amountMinor, mode: v.mode, reference: v.reference }, v.idempotencyKey),
+    mutationFn: (v: {
+      amountMinor: number;
+      mode: SupplierPaymentMode;
+      reference?: string;
+      settle?: Array<{ purchaseId: string; amountMinor: number }>;
+      idempotencyKey: string;
+    }) => paySupplier(slug, id, { amountMinor: v.amountMinor, mode: v.mode, reference: v.reference, settle: v.settle }, v.idempotencyKey),
     onSuccess: refresh,
   });
 }
 
-export const usePurchases = (slug: string, filter: { q?: string; status?: string; supplierId?: string }) =>
+export const usePurchases = (slug: string, filter: { q?: string; status?: string; supplierId?: string; isOpen?: boolean; isOverdue?: boolean }) =>
   useQuery({ queryKey: [PURCHASES, slug, filter], queryFn: () => listPurchases(slug, filter), placeholderData: keepPreviousData });
 
 export const usePurchase = (slug: string, id: string) => useQuery({ queryKey: [PURCHASES, slug, "one", id], queryFn: () => getPurchase(slug, id) });
@@ -80,6 +87,19 @@ export function useReturnToSupplier(slug: string, id: string) {
   return useMutation({
     mutationFn: (v: { lines: Array<{ position: number; qty: number }>; reason: string; idempotencyKey: string }) =>
       returnToSupplier(slug, id, { lines: v.lines, reason: v.reason }, v.idempotencyKey),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteSupplier(slug: string, id: string) {
+  const refresh = useRefreshAll(slug);
+  return useMutation({ mutationFn: () => deleteSupplier(slug, id), onSuccess: refresh });
+}
+
+export function useVoidSupplierPayment(slug: string, supplierId: string) {
+  const refresh = useRefreshAll(slug);
+  return useMutation({
+    mutationFn: (v: { paymentId: string; reason: string }) => voidSupplierPayment(slug, supplierId, v.paymentId, v.reason),
     onSuccess: refresh,
   });
 }

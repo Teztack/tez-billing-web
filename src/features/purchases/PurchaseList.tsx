@@ -19,7 +19,8 @@ const DEFAULTS = { q: "", status: "all", supplierId: "" };
 const SEARCH_DELAY_MS = 300;
 const STATUS = [
   { value: "all", label: "All" },
-  { value: "final", label: "Saved" },
+  { value: "unpaid", label: "Unpaid" },
+  { value: "overdue", label: "Overdue" },
   { value: "cancelled", label: "Cancelled" },
 ] as const;
 
@@ -34,7 +35,7 @@ function PurchaseRows({ rows }: { rows: PurchaseSummary[] }) {
           href={`/purchases/${p.id}`}
           icon={PurchasesIcon}
           title={`${p.supplierName} · ${p.supplierInvoiceNumber}`}
-          meta={`${p.number} · billed ${dateText(p.supplierInvoiceDate)}`}
+          meta={`${p.number} · billed ${dateText(p.supplierInvoiceDate)}${p.outstandingMinor > 0 ? ` · ${formatInr(p.outstandingMinor)} left, due ${dateText(p.dueDate)}` : ""}`}
           trailing={
             <span className="flex items-center gap-2">
               {p.status === "cancelled" ? <Badge>Cancelled</Badge> : null}
@@ -121,7 +122,9 @@ export function PurchaseList({ slug }: { slug: string }) {
   const [text, setText] = useSearch(q, (next) => url.set({ q: next }));
   const { data, error, isPending } = usePurchases(slug, {
     q: q || undefined,
-    status: status === "all" ? undefined : status,
+    status: status === "cancelled" ? "cancelled" : undefined,
+    isOpen: status === "unpaid",
+    isOverdue: status === "overdue",
     supplierId: supplierId || undefined,
   });
   return (
