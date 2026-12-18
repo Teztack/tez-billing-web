@@ -50,7 +50,7 @@ export function PaymentPanel({ slug, entry, needsApproval }: { slug: string; ent
           inputMode="numeric"
           value={entry.pin}
           onChange={entry.setPin}
-          hint="A manager or owner approves the discount"
+          hint="A manager or owner approves the discount or the credit"
         />
       ) : null}
     </div>

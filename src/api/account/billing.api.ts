@@ -46,25 +46,36 @@ export const findCustomer = async (slug: string, phone: string) =>
 
 export const listStaff = async (slug: string) => (await request<{ data: StaffMember[] }>(apiPath(slug, "account", "/staff"))).data;
 
-export const listCustomers = (slug: string, filter: { q?: string; hasDue?: boolean; page?: number }) => {
+export const listCustomers = (slug: string, filter: { q?: string; hasDue?: boolean; includeArchived?: boolean; page?: number }) => {
   const params = new URLSearchParams({ page: String(filter.page ?? 1), pageSize: "25" });
   if (filter.q) params.set("q", filter.q);
   if (filter.hasDue) params.set("hasDue", "true");
+  if (filter.includeArchived) params.set("includeArchived", "true");
   return request<Paged<Customer>>(apiPath(slug, "account", `/customers?${params.toString()}`));
 };
 
 export const getCustomerLedger = async (slug: string, id: string) =>
   (await request<{ data: CustomerLedger }>(apiPath(slug, "account", `/customers/${encodeURIComponent(id)}`))).data;
 
+/** A payment just recorded, for its receipt. */
+export interface ReceivedPayment {
+  id: string;
+  receiptNumber: string | null;
+  mode: string;
+  amountMinor: number;
+  reference: string;
+  at: string;
+}
+
 /** The idempotency key makes a double-tapped "Record payment" count once. */
 export const receiveCreditPayment = async (
   slug: string,
   id: string,
-  input: { amountMinor: number; mode: CreditPaymentMode; reference?: string },
+  input: { amountMinor: number; mode: CreditPaymentMode; reference?: string; isAdvance?: boolean },
   idempotencyKey: string,
 ) =>
   (
-    await request<{ data: Customer }>(
+    await request<{ data: Customer & { payment: ReceivedPayment } }>(
       apiPath(slug, "account", `/customers/${encodeURIComponent(id)}/payments`),
       post(input, { "idempotency-key": idempotencyKey }),
     )

@@ -121,7 +121,12 @@ export interface Customer {
   email: string | null;
   gstin: string | null;
   stateCode: string | null;
+  /** What they owe; below zero = an advance they paid. */
   creditDueMinor: number;
+  /** 0 = no limit. */
+  creditLimitMinor: number;
+  openingBalanceMinor: number;
+  isArchived: boolean;
 }
 
 export interface BillLine {
@@ -183,7 +188,7 @@ export interface StaffMember {
 }
 
 export interface LedgerEntry {
-  kind: "bill" | "payment";
+  kind: "opening" | "bill" | "payment";
   id: string;
   at: string;
   /** bill: the invoice number; payment: cash, upi or card. */
@@ -191,7 +196,11 @@ export interface LedgerEntry {
   reference: string;
   /** + raises what the customer owes, − lowers it. */
   amountMinor: number;
+  /** A cancelled bill or a voided payment: shown, not counted. */
   isCancelled: boolean;
+  /** payment: RCPT/… when it has one. */
+  receiptNumber: string | null;
+  voidReason: string | null;
 }
 
 export interface CustomerLedger {

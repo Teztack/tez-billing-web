@@ -14,13 +14,28 @@ const PAGE_SIZE = 25;
 const DAY_MS = 86_400_000;
 const SEED_DAYS_AGO = 3;
 const LOCAL_DIGITS = 10;
+const RECEIPT_DIGITS = 5;
 
 const customers = new Map<string, Customer>();
 const ledgers = new Map<string, LedgerEntry[]>();
 
 const seedAt = new Date(Date.now() - SEED_DAYS_AGO * DAY_MS).toISOString();
-customers.set("c-priya", { id: "c-priya", phone: "9876543210", name: "Priya Raman", email: null, gstin: null, stateCode: null, creditDueMinor: 100_000 });
-ledgers.set("c-priya", [{ kind: "bill", id: "b-seed", at: seedAt, label: "ACM/26-27/000042", reference: "", amountMinor: 100_000, isCancelled: false }]);
+const CREDIT_FIELDS = { creditLimitMinor: 0, openingBalanceMinor: 0, isArchived: false };
+const LEDGER_FIELDS = { receiptNumber: null, voidReason: null };
+
+customers.set("c-priya", {
+  id: "c-priya",
+  phone: "9876543210",
+  name: "Priya Raman",
+  email: null,
+  gstin: null,
+  stateCode: null,
+  creditDueMinor: 100_000,
+  ...CREDIT_FIELDS,
+});
+ledgers.set("c-priya", [
+  { kind: "bill", id: "b-seed", at: seedAt, label: "ACM/26-27/000042", reference: "", amountMinor: 100_000, isCancelled: false, ...LEDGER_FIELDS },
+]);
 customers.set("c-meena", {
   id: "c-meena",
   phone: "9123456780",
@@ -29,9 +44,10 @@ customers.set("c-meena", {
   gstin: "33AABCM1234D1Z2",
   stateCode: "33",
   creditDueMinor: 0,
+  ...CREDIT_FIELDS,
 });
 
-const EMPTY: Omit<Customer, "id" | "phone"> = { name: "", email: null, gstin: null, stateCode: null, creditDueMinor: 0 };
+const EMPTY: Omit<Customer, "id" | "phone"> = { name: "", email: null, gstin: null, stateCode: null, creditDueMinor: 0, ...CREDIT_FIELDS };
 
 export function upsertMockCustomer(input: { phone: string; name?: string; gstin?: string }): Customer {
   const phone = input.phone.replace(/\D/g, "").slice(-LOCAL_DIGITS);
@@ -47,7 +63,16 @@ export function creditCustomer(id: string, amountMinor: number, bill: { id: stri
   if (!c) throw new Error("unknown mock customer");
   const next = { ...c, creditDueMinor: c.creditDueMinor + amountMinor };
   customers.set(id, next);
-  const entry: LedgerEntry = { kind: "bill", id: bill.id, at: new Date().toISOString(), label: bill.number, reference: "", amountMinor, isCancelled: false };
+  const entry: LedgerEntry = {
+    kind: "bill",
+    id: bill.id,
+    at: new Date().toISOString(),
+    label: bill.number,
+    reference: "",
+    amountMinor,
+    isCancelled: false,
+    ...LEDGER_FIELDS,
+  };
   ledgers.set(id, [entry, ...(ledgers.get(id) ?? [])]);
   return next;
 }
@@ -81,8 +106,9 @@ export const customerHandlers = [
     http.post(p, async ({ params, request }) => {
       const c = customers.get(String(params.id));
       if (!c) return problem(404, "not_found", "Customer not found");
-      const body = (await request.json()) as { amountMinor: number; mode: CreditPaymentMode; reference?: string };
-      if (body.amountMinor > c.creditDueMinor) return problem(422, "validation_failed", "That is more than the customer owes");
+      const body = (await request.json()) as { amountMinor: number; mode: CreditPaymentMode; reference?: string; isAdvance?: boolean };
+      if (body.amountMinor > c.creditDueMinor && !body.isAdvance)
+        return problem(422, "validation_failed", "That is more than the customer owes; record it as an advance");
       const next = { ...c, creditDueMinor: c.creditDueMinor - body.amountMinor };
       customers.set(c.id, next);
       const entry: LedgerEntry = {
@@ -93,9 +119,19 @@ export const customerHandlers = [
         reference: body.reference ?? "",
         amountMinor: -body.amountMinor,
         isCancelled: false,
+        receiptNumber: `RCPT/26-27/${String(ledgers.get(c.id)?.length ?? 0).padStart(RECEIPT_DIGITS, "0")}`,
+        voidReason: null,
       };
       ledgers.set(c.id, [entry, ...(ledgers.get(c.id) ?? [])]);
-      return HttpResponse.json({ data: next }, { status: 201 });
+      const payment = {
+        id: entry.id,
+        receiptNumber: entry.receiptNumber,
+        mode: body.mode,
+        amountMinor: body.amountMinor,
+        reference: entry.reference,
+        at: entry.at,
+      };
+      return HttpResponse.json({ data: { ...next, payment } }, { status: 201 });
     }),
   ),
 ];

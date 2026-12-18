@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useReducer, useState, type Dispatch } from "react";
+import { useEffect, useReducer, useState, type Dispatch } from "react";
 import type { BillInput, Payment, Quote, StoreSettings } from "@/api/retail.types";
 import { BarcodeIcon, BillingIcon, HoldIcon, PrintIcon } from "@/assets/icons";
 import { Button, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
@@ -99,7 +99,7 @@ function CustomerCards({ slug, cart, dispatch }: Pick<FormProps, "slug" | "cart"
   );
 }
 
-function BillForm({ slug, cart, priced, entry, dispatch, discountKey }: FormProps) {
+function BillForm({ slug, cart, priced, entry, dispatch, discountKey, isApprovalNeeded }: FormProps & { isApprovalNeeded: boolean }) {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <Card as="section" title="Items" description="Scan a barcode or search; scanning again adds one more.">
@@ -123,7 +123,7 @@ function BillForm({ slug, cart, priced, entry, dispatch, discountKey }: FormProp
             billDiscount={cart.billDiscount}
             onBillDiscount={(discount) => dispatch({ type: "billDiscount", discount })}
           />
-          <PaymentPanel slug={slug} entry={entry} needsApproval={Boolean(priced?.needsApproval)} />
+          <PaymentPanel slug={slug} entry={entry} needsApproval={isApprovalNeeded} />
         </div>
       </Card>
       <HeldBills slug={slug} onResume={(state) => dispatch({ type: "resume", state })} />
@@ -170,7 +170,12 @@ function Preview({ slug, cart, priced, store, payments }: PreviewProps & { slug:
   );
 }
 
-const approvalOf = (priced: Quote | undefined, pin: string) => (priced?.needsApproval ? { approval: { pin } } : {});
+const approvalOf = (isNeeded: boolean, pin: string) => (isNeeded ? { approval: { pin } } : {});
+
+const FORBIDDEN = 403;
+
+/** The API refused the bill because it takes the customer past their credit limit: a manager's PIN is needed. */
+const isCreditLimitError = (error: Error | null) => error instanceof ApiError && error.status === FORBIDDEN && /credit limit/i.test(error.message);
 
 function ErrorBanner({ errors }: { errors: Array<Error | null> }) {
   const error = errors.find((e) => e !== null);
@@ -213,19 +218,25 @@ export function PosScreen({ slug, counter, creditNote, duplicate }: { slug: stri
   const quote = useQuote(slug, { lines, billDiscount: cart.billDiscount });
   const store = useStoreSettings(slug);
   const priced = lines.length > 0 ? quote.data : undefined;
+  const [isOverCreditLimit, setIsOverCreditLimit] = useState(false);
+  const isApprovalNeeded = Boolean(priced?.needsApproval) || isOverCreditLimit;
   const entry = usePaymentEntry({
     totalMinor: priced?.totalMinor ?? 0,
-    needsApproval: Boolean(priced?.needsApproval),
+    needsApproval: isApprovalNeeded,
     hasCustomer: cart.customerPhone.trim().length > 0,
     initialCreditNote: creditNote,
   });
   const { submit, save, saveKey } = useSubmit(slug, () => {
     dispatch({ type: "clear" });
     entry.reset();
+    setIsOverCreditLimit(false);
   });
+  useEffect(() => {
+    if (isCreditLimitError(save.error)) setIsOverCreditLimit(true);
+  }, [save.error]);
   // Bills held or saved at other counters show up here without a reload
   useLiveUpdates(slug);
-  const finalize = () => submit({ ...billInput(cart, "finalize", counter), payments: entry.payments, ...approvalOf(priced, entry.pin) });
+  const finalize = () => submit({ ...billInput(cart, "finalize", counter), payments: entry.payments, ...approvalOf(isApprovalNeeded, entry.pin) });
 
   return (
     <div>
@@ -246,7 +257,15 @@ export function PosScreen({ slug, counter, creditNote, duplicate }: { slug: stri
       <ErrorBanner errors={[save.error, quote.error, copied.error]} />
       <DuplicateNotice number={cart.sourceBillId ? copied.number : null} onClear={() => dispatch({ type: "clear" })} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-        <BillForm slug={slug} cart={cart} priced={priced} entry={entry} dispatch={dispatch} discountKey={`${saveKey}-${cart.heldBillId ?? "new"}`} />
+        <BillForm
+          slug={slug}
+          cart={cart}
+          priced={priced}
+          entry={entry}
+          dispatch={dispatch}
+          discountKey={`${saveKey}-${cart.heldBillId ?? "new"}`}
+          isApprovalNeeded={isApprovalNeeded}
+        />
         <Preview slug={slug} cart={cart} priced={priced} store={store.data} payments={entry.payments} />
       </div>
     </div>
