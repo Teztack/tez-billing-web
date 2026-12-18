@@ -1,9 +1,14 @@
 import { http, HttpResponse } from "msw";
 import { PASSWORD, RESET_TOKEN, SITES, USERS } from "./data";
+import { cashbookHandlers } from "./cashbook-handlers";
 import { customerHandlers } from "./customers-handlers";
+import { duesHandlers } from "./dues-handlers";
+import { filingHandlers } from "./filing-handlers";
+import { purchasesHandlers } from "./purchases-handlers";
 import { retailHandlers } from "./retail-handlers";
 import { reportsHandlers } from "./reports-handlers";
 import { returnsHandlers } from "./returns-handlers";
+import { stockHandlers } from "./stock-handlers";
 import { websiteHandlers } from "./website-handlers";
 
 /*
@@ -119,4 +124,9 @@ export const handlers = [
   ...returnsHandlers,
   ...reportsHandlers,
   ...customerHandlers,
+  ...purchasesHandlers,
+  ...stockHandlers,
+  ...cashbookHandlers,
+  ...duesHandlers,
+  ...filingHandlers,
 ];
