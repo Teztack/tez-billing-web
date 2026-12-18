@@ -24,6 +24,8 @@ async function scan(page: Page, line: RegExp) {
 test("a manager adds a supplier and enters their bill", async ({ page }) => {
   await page.goto("/suppliers/new");
   await signIn(page);
+  // A form filled before the page is interactive is reset when it hydrates: wait for it to settle
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Name").fill("Erode Mills");
   await page.getByLabel("Credit terms (days, optional)").fill("30");
   await page.getByRole("button", { name: "Save supplier" }).click();
