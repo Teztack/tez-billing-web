@@ -6,6 +6,7 @@ import { Copy, DeleteIcon, PrintIcon } from "@/assets/icons";
 import { Button, Card, ErrorState, LinkButton, PageHeader, Select, Spinner, StatusBadge, TextInput } from "@/components/ui";
 import { InvoiceDocument } from "@/features/shared/invoice/InvoiceDocument";
 import { invoiceFromBill } from "@/features/shared/invoice/invoice-view";
+import { WhatsAppCard } from "./WhatsAppCard";
 import { useBill, useMe, useStoreSettings } from "@/hooks/use-billing";
 import { useCancelBill } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
@@ -110,6 +111,7 @@ function LoadedInvoice({ slug, bill, store, storeName, canCancel }: LoadedProps)
       />
       <div className="flex max-w-3xl flex-col gap-10">
         <InvoiceDocument view={invoiceFromBill(bill)} store={store} storeName={storeName} />
+        {bill.status === "final" ? <WhatsAppCard slug={slug} billId={bill.id} customerPhone={bill.customer?.phone ?? null} /> : null}
         {canCancel && bill.status === "final" ? <CancelForm slug={slug} billId={bill.id} /> : null}
       </div>
     </div>

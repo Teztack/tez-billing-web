@@ -226,6 +226,8 @@ export interface StoreSettings {
   returnWindowDays: number;
   exchangeWindowDays: number;
   allowSaleItemRefunds: boolean;
+  /** Send each bill to the customer on WhatsApp as soon as it is saved (when the store's number is set up). */
+  whatsappAutoSend: boolean;
 }
 
 export interface BillInput {

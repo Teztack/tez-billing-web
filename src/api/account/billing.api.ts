@@ -85,3 +85,21 @@ export const getStoreSettings = async (slug: string) => (await request<{ data: S
 
 export const setApprovalPin = (slug: string, pin: string) =>
   request<null>(apiPath(slug, "account", "/store/pin"), { method: "PUT", body: JSON.stringify({ pin }) });
+
+export interface BillMessage {
+  id: string;
+  channel: string;
+  to: string;
+  status: "queued" | "sent" | "delivered" | "read" | "failed";
+  error: string | null;
+  isAutomatic: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Sends a saved bill on WhatsApp: to the customer's phone, or `phone` typed at the counter. */
+export const sendBillOnWhatsapp = async (slug: string, id: string, phone?: string) =>
+  (await request<{ data: BillMessage }>(apiPath(slug, "account", `/bills/${encodeURIComponent(id)}/whatsapp`), post(phone ? { phone } : {}))).data;
+
+export const listBillMessages = async (slug: string, id: string) =>
+  (await request<{ data: BillMessage[] }>(apiPath(slug, "account", `/bills/${encodeURIComponent(id)}/messages`))).data;

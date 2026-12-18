@@ -57,4 +57,5 @@ export const STORE_SETTINGS: StoreSettings = {
   returnWindowDays: 7,
   exchangeWindowDays: 30,
   allowSaleItemRefunds: false,
+  whatsappAutoSend: false,
 };

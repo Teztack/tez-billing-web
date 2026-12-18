@@ -73,6 +73,9 @@ function quote(lines: Array<{ variantId: string; qty: number }>): Quote {
 
 const bills = new Map<string, Bill>();
 
+/** A bill saved through the mock counter (for the WhatsApp mocks). */
+export const mockBill = (id: string) => bills.get(id);
+
 const invoiceNumberFor = (n: number) => `ACM/25-26/${String(n).padStart(INVOICE_DIGITS, "0")}`;
 
 const creditOf = (input: BillInput, isFinal: boolean) => (isFinal ? (input.payments?.find((p) => p.mode === "credit")?.amountMinor ?? 0) : 0);

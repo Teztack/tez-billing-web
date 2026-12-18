@@ -1,3 +1,4 @@
+import type { EBill } from "@/api/public/e-bill.api";
 import type { Bill, Payment, Quote, Totals } from "@/api/retail.types";
 
 /*
@@ -82,6 +83,37 @@ export function invoiceFromBill(bill: Bill): InvoiceView {
       };
     }),
     payments: bill.payments,
+    notes: bill.notes,
+    cancelReason: bill.cancelReason,
+    salesperson: bill.salespersonName,
+  };
+}
+
+/** A bill opened from its e-bill link: the same document, with the customer's phone already masked by the API. */
+export function invoiceFromEBill(bill: EBill["bill"]): InvoiceView {
+  return {
+    ...totalsOf(bill),
+    number: bill.invoiceNumber,
+    issuedAt: bill.finalizedAt ?? bill.createdAt,
+    isDraft: false,
+    isCancelled: bill.status === "cancelled",
+    placeOfSupply: bill.placeOfSupply,
+    buyer: bill.customer ? { name: bill.customer.name, phone: bill.customer.phone, gstin: bill.customer.gstin } : null,
+    lines: bill.lines.map((l) => {
+      const [name, variant] = splitDescription(l.description);
+      return {
+        key: String(l.position),
+        name,
+        variant,
+        hsnCode: l.hsnCode,
+        qty: l.qty,
+        unitPriceMinor: l.unitPriceMinor,
+        rateBp: l.rateBp,
+        discountMinor: l.lineDiscountMinor + l.billDiscountMinor,
+        totalMinor: l.totalMinor,
+      };
+    }),
+    payments: bill.payments.map((p) => ({ mode: p.mode as Payment["mode"], amountMinor: p.amountMinor })),
     notes: bill.notes,
     cancelReason: bill.cancelReason,
     salesperson: bill.salespersonName,
