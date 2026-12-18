@@ -141,7 +141,14 @@ export function CatalogScreen({ slug }: { slug: string }) {
       <PageHeader
         title="Catalog"
         description="Styles with their sizes and colours. Cost and margin are visible to managers only."
-        actions={hasStyles ? NEW_STYLE : null}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <LinkButton href="/catalog/import" variant="secondary">
+              Import items
+            </LinkButton>
+            {hasStyles ? NEW_STYLE : null}
+          </div>
+        }
       />
       <div className="flex flex-col gap-6">
         <Segmented label="Show" options={VIEWS} value={view} onChange={setView} />

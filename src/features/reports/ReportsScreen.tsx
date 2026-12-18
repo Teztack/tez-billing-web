@@ -8,6 +8,7 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { ApiError } from "@/lib/api-client";
 import { PRESETS, rangeFor, rangeLabel, todayIn, type Preset, type Range } from "@/lib/report-dates";
 import { DiscountsCard, PaymentsCard, ReturnsCard, TopItemsCard } from "./BreakdownSection";
+import { FilingSection } from "./FilingSection";
 import { GstCard } from "./GstCard";
 import { PeriodPicker } from "./PeriodPicker";
 import { SalesTrend, SummaryTiles } from "./SummarySection";
@@ -73,6 +74,7 @@ export function ReportsScreen({ slug }: { slug: string }) {
           <DiscountsCard slug={slug} range={range} />
         </div>
         <GstCard slug={slug} range={range} />
+        <FilingSection slug={slug} range={range} />
       </div>
     </div>
   );

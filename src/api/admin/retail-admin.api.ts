@@ -56,3 +56,14 @@ export const setStyleOnWebsite = async (slug: string, id: string, showOnWebsite:
 
 export const cancelBill = async (slug: string, id: string, reason: string) =>
   (await request<{ data: Bill }>(apiPath(slug, "admin", `/bills/${encodeURIComponent(id)}/cancel`), send("POST", { reason }))).data;
+
+export interface ImportResult {
+  stylesCreated: number;
+  variantsCreated: number;
+  piecesStocked: number;
+  /** `row` is the position in the rows sent (1-based). */
+  problems: Array<{ row: number; code: string; message: string }>;
+}
+
+export const importCatalog = async (slug: string, rows: unknown[], isDryRun: boolean) =>
+  (await request<{ data: ImportResult }>(apiPath(slug, "admin", "/catalog/import"), send("POST", { rows, isDryRun }))).data;

@@ -7,6 +7,7 @@ import {
   deleteStyle,
   getStyle,
   getWebsiteContent,
+  importCatalog,
   installDomain,
   listAttributes,
   listStyles,
@@ -90,5 +91,14 @@ export function useCancelBill(slug: string) {
   return useMutation({
     mutationFn: (v: { id: string; reason: string }) => cancelBill(slug, v.id, v.reason),
     onSuccess: () => client.invalidateQueries({ queryKey: ["bills", slug] }),
+  });
+}
+
+/** Import rows from a spreadsheet (a dry run checks without saving); catalog and stock refetch after a real run. */
+export function useImportCatalog(slug: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { rows: unknown[]; isDryRun: boolean }) => importCatalog(slug, v.rows, v.isDryRun),
+    onSuccess: (_data, v) => (v.isDryRun ? undefined : Promise.all(["styles", "stock"].map((key) => client.invalidateQueries({ queryKey: [key, slug] })))),
   });
 }
