@@ -4,12 +4,14 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   cancelBill,
   createStyle,
+  deleteStyle,
   getStyle,
   getWebsiteContent,
   installDomain,
   listAttributes,
   listStyles,
   receiveStock,
+  setStyleArchived,
   setStyleOnWebsite,
   updateStoreSettings,
   updateWebsiteContent,
@@ -30,8 +32,23 @@ export function useInstallDomain(slug: string) {
   });
 }
 
-export const useStyles = (slug: string, page: number) =>
-  useQuery({ queryKey: ["styles", slug, page], queryFn: () => listStyles(slug, page), placeholderData: keepPreviousData });
+export const useStyles = (slug: string, page: number, isArchived = false) =>
+  useQuery({ queryKey: ["styles", slug, page, isArchived], queryFn: () => listStyles(slug, page, isArchived), placeholderData: keepPreviousData });
+
+/** Archive (hide everywhere, restorable) or restore a style. */
+export function useArchiveStyle(slug: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; isArchived: boolean }) => setStyleArchived(slug, v.id, v.isArchived),
+    onSuccess: () => Promise.all(["styles", "stock"].map((key) => client.invalidateQueries({ queryKey: [key, slug] }))),
+  });
+}
+
+/** Delete a style for good (the API refuses one that was ever sold, bought or stocked). */
+export function useDeleteStyle(slug: string) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: (id: string) => deleteStyle(slug, id), onSuccess: () => client.invalidateQueries({ queryKey: ["styles", slug] }) });
+}
 
 export const useStyle = (slug: string, id: string) => useQuery({ queryKey: ["styles", slug, "one", id], queryFn: () => getStyle(slug, id) });
 

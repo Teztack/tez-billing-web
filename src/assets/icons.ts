@@ -21,6 +21,7 @@ export {
   ChartColumn as ReportsIcon,
   CircleAlert as AlertIcon,
   Coins as ExpensesIcon,
+  Scale as DuesIcon,
   Factory as SuppliersIcon,
   Files as BillsIcon,
   Hash as HashIcon,

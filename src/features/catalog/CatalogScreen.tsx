@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import type { Style } from "@/api/retail.types";
-import { CatalogIcon, PlusIcon } from "@/assets/icons";
-import { Button, EmptyState, ErrorState, LinkButton, PageHeader, Spinner, Table, TableCell, TableRow } from "@/components/ui";
-import { useAttributes, useInstallDomain, useStyles } from "@/hooks/use-store-admin";
+import { CatalogIcon, DeleteIcon, PlusIcon } from "@/assets/icons";
+import { Button, EmptyState, ErrorState, LinkButton, PageHeader, Segmented, Spinner, Table, TableCell, TableRow } from "@/components/ui";
+import { useArchiveStyle, useAttributes, useDeleteStyle, useInstallDomain, useStyles } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
 import { formatInr } from "@/lib/retail";
 
@@ -82,10 +83,59 @@ function StyleTable({ rows }: { rows: Style[] }) {
   );
 }
 
+type View = "live" | "archived";
+const VIEWS: Array<{ value: View; label: string }> = [
+  { value: "live", label: "In use" },
+  { value: "archived", label: "Archived" },
+];
+
+function ArchivedRow({ slug, style }: { slug: string; style: Style }) {
+  const archive = useArchiveStyle(slug);
+  const remove = useDeleteStyle(slug);
+  const error = archive.error ?? remove.error;
+  return (
+    <TableRow>
+      <TableCell className="font-medium">{style.code}</TableCell>
+      <TableCell className="max-w-64 truncate">
+        {style.name}
+        {error ? <span className="block text-xs font-semibold text-danger">{error.message}</span> : null}
+      </TableCell>
+      <TableCell className="py-1">
+        <span className="flex justify-end gap-1">
+          <Button variant="secondary" size="sm" isLoading={archive.isPending} onPress={() => archive.mutate({ id: style.id, isArchived: false })}>
+            Restore
+          </Button>
+          <Button variant="ghost" size="sm" icon={DeleteIcon} isLoading={remove.isPending} onPress={() => remove.mutate(style.id)}>
+            Delete
+          </Button>
+        </span>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function ArchivedTable({ slug, rows }: { slug: string; rows: Style[] }) {
+  if (rows.length === 0) {
+    return (
+      <EmptyState title="Nothing archived" icon={CatalogIcon}>
+        Styles you archive leave the counter, search and website, and wait here to be restored. One never sold, bought or stocked can be deleted.
+      </EmptyState>
+    );
+  }
+  return (
+    <Table caption="Archived styles" columns={[{ label: "Code" }, { label: "Name" }, { label: "Actions", isLabelHidden: true }]}>
+      {rows.map((s) => (
+        <ArchivedRow key={s.id} slug={slug} style={s} />
+      ))}
+    </Table>
+  );
+}
+
 export function CatalogScreen({ slug }: { slug: string }) {
+  const [view, setView] = useState<View>("live");
   const attributes = useAttributes(slug);
-  const styles = useStyles(slug, 1);
-  const hasStyles = (styles.data?.data.length ?? 0) > 0;
+  const styles = useStyles(slug, 1, view === "archived");
+  const hasStyles = view === "live" && (styles.data?.data.length ?? 0) > 0;
   return (
     <div>
       <PageHeader
@@ -93,7 +143,10 @@ export function CatalogScreen({ slug }: { slug: string }) {
         description="Styles with their sizes and colours. Cost and margin are visible to managers only."
         actions={hasStyles ? NEW_STYLE : null}
       />
-      <CatalogBody slug={slug} attributes={attributes} styles={styles} />
+      <div className="flex flex-col gap-6">
+        <Segmented label="Show" options={VIEWS} value={view} onChange={setView} />
+        <CatalogBody slug={slug} attributes={attributes} styles={styles} isArchived={view === "archived"} />
+      </div>
     </div>
   );
 }
@@ -102,12 +155,17 @@ interface BodyProps {
   slug: string;
   attributes: ReturnType<typeof useAttributes>;
   styles: ReturnType<typeof useStyles>;
+  isArchived: boolean;
 }
 
-function CatalogBody({ slug, attributes, styles }: BodyProps) {
+function CatalogBody({ slug, attributes, styles, isArchived }: BodyProps) {
   if (attributes.isPending || styles.isPending) return <Spinner label="Loading the catalog" />;
   const error = attributes.error ?? styles.error;
   if (error) return <ErrorState message={error.message} requestId={error instanceof ApiError ? error.requestId : undefined} />;
   if ((attributes.data ?? []).length === 0) return <Setup slug={slug} />;
-  return <StyleTable rows={styles.data?.data ?? []} />;
+  return <Rows slug={slug} rows={styles.data?.data ?? []} isArchived={isArchived} />;
+}
+
+function Rows({ slug, rows, isArchived }: { slug: string; rows: Style[]; isArchived: boolean }) {
+  return isArchived ? <ArchivedTable slug={slug} rows={rows} /> : <StyleTable rows={rows} />;
 }

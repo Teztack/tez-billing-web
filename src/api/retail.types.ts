@@ -38,6 +38,7 @@ export interface Style {
   costMinor?: number;
   currency: string;
   showOnWebsite: boolean;
+  isArchived: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -12,7 +12,14 @@ export const listAttributes = async (slug: string) => (await request<{ data: Att
 export const installDomain = async (slug: string, domain: string) =>
   (await request<{ data: { added: number } }>(apiPath(slug, "admin", "/catalog/domains"), send("POST", { domain }))).data;
 
-export const listStyles = (slug: string, page = 1) => request<Paged<Style>>(apiPath(slug, "admin", `/catalog/styles?page=${page}&pageSize=25`));
+export const listStyles = (slug: string, page = 1, isArchived = false) =>
+  request<Paged<Style>>(apiPath(slug, "admin", `/catalog/styles?page=${page}&pageSize=25${isArchived ? "&isArchived=true" : ""}`));
+
+export const setStyleArchived = async (slug: string, id: string, isArchived: boolean) =>
+  (await request<{ data: Style }>(apiPath(slug, "admin", `/catalog/styles/${encodeURIComponent(id)}`), send("PATCH", { isArchived }))).data;
+
+export const deleteStyle = (slug: string, id: string) =>
+  request<null>(apiPath(slug, "admin", `/catalog/styles/${encodeURIComponent(id)}`), { method: "DELETE" });
 
 export const getStyle = async (slug: string, id: string) =>
   (await request<{ data: StyleWithVariants }>(apiPath(slug, "admin", `/catalog/styles/${encodeURIComponent(id)}`))).data;

@@ -1,10 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { StyleWithVariants } from "@/api/retail.types";
 import { StockIcon } from "@/assets/icons";
 import { Button, Card, cx, ErrorState, inputClass, PageHeader, Spinner, SuccessNotice, Table, TableCell, TableRow, TextInput } from "@/components/ui";
-import { useReceiveStock, useStyle, useStyleOnWebsite } from "@/hooks/use-store-admin";
+import { useArchiveStyle, useReceiveStock, useStyle, useStyleOnWebsite } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
 import { axesText, formatInr } from "@/lib/retail";
 
@@ -106,6 +107,21 @@ function WebsiteToggle({ slug, styleId, isShown }: { slug: string; styleId: stri
   );
 }
 
+/** Archive: the style leaves the counter, search and website; it can be restored from Catalog → Archived. */
+function ArchiveButton({ slug, styleId }: { slug: string; styleId: string }) {
+  const router = useRouter();
+  const archive = useArchiveStyle(slug);
+  return (
+    <Button
+      variant="secondary"
+      isLoading={archive.isPending}
+      onPress={() => archive.mutate({ id: styleId, isArchived: true }, { onSuccess: () => router.push("/catalog") })}
+    >
+      Archive
+    </Button>
+  );
+}
+
 export function StyleDetail({ slug, styleId }: { slug: string; styleId: string }) {
   const { data, error, isPending } = useStyle(slug, styleId);
   if (isPending) return <Spinner label="Loading the style" />;
@@ -116,7 +132,12 @@ export function StyleDetail({ slug, styleId }: { slug: string; styleId: string }
         title={`${data.code} · ${data.name}`}
         back={{ href: "/catalog", label: "Catalog" }}
         description={detailsText(data)}
-        actions={<WebsiteToggle slug={slug} styleId={data.id} isShown={data.showOnWebsite} />}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <WebsiteToggle slug={slug} styleId={data.id} isShown={data.showOnWebsite} />
+            <ArchiveButton slug={slug} styleId={data.id} />
+          </div>
+        }
       />
       <StockIn slug={slug} style={data} />
     </div>
