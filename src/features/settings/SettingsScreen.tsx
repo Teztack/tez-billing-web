@@ -9,20 +9,22 @@ import { useMe, useSetPin, useStoreSettings } from "@/hooks/use-billing";
 import { useUpdateSettings } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
 import { canManage, parsePercent, percentText, ROLE_LABEL } from "@/lib/retail";
+import { DeviceSettings } from "./DeviceSettings";
 import { ReturnPolicySettings } from "./ReturnPolicySettings";
 import { WebsiteSettings } from "./WebsiteSettings";
 import { WhatsAppSettings } from "./WhatsAppSettings";
 
 /*
   Store settings (owners / managers), one section per tab (?tab=…, so a link opens the right one): what the
-  invoice prints, GST pricing mode, invoice series and discount limits; the return policy; the website; and
-  my approval PIN. Each tab has one form and one save button.
+  invoice prints, GST pricing mode, invoice series and discount limits; the return policy; WhatsApp; the
+  phones that bill offline; the website; and my approval PIN. Each tab has one form and one save button.
 */
 
 const TABS = [
   { key: "store", label: "Store and GST" },
   { key: "returns", label: "Return policy" },
   { key: "whatsapp", label: "WhatsApp" },
+  { key: "devices", label: "Devices" },
   { key: "website", label: "Website" },
   { key: "pin", label: "Approval PIN" },
 ] as const;
@@ -142,6 +144,7 @@ function ManagerSettings({ slug, settings }: { slug: string; settings: StoreSett
       <div className="max-w-3xl">
         {tab === "store" ? <StoreForm slug={slug} initial={settings} /> : null}
         {tab === "returns" ? <ReturnPolicySettings slug={slug} initial={settings} /> : null}
+        {tab === "devices" ? <DeviceSettings slug={slug} /> : null}
         {tab === "whatsapp" ? <WhatsAppSettings slug={slug} initial={settings} /> : null}
         {tab === "website" ? <WebsiteSettings slug={slug} /> : null}
         {tab === "pin" ? <PinForm slug={slug} /> : null}
