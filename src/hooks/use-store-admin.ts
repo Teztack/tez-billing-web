@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   cancelBill,
+  markBillReviewed,
   createStyle,
   deleteStyle,
   getStyle,
@@ -92,6 +93,11 @@ export function useCancelBill(slug: string) {
     mutationFn: (v: { id: string; reason: string }) => cancelBill(slug, v.id, v.reason),
     onSuccess: () => client.invalidateQueries({ queryKey: ["bills", slug] }),
   });
+}
+
+export function useMarkReviewed(slug: string) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: (id: string) => markBillReviewed(slug, id), onSuccess: () => client.invalidateQueries({ queryKey: ["bills", slug] }) });
 }
 
 /** Import rows from a spreadsheet (a dry run checks without saving); catalog and stock refetch after a real run. */

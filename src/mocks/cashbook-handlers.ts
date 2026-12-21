@@ -66,6 +66,7 @@ export const cashbookHandlers = [
             { mode: "upi", amountMinor: 259_800 },
           ],
           close: closes.get(date) ?? null,
+          lateBills: closes.has(date) ? { count: 0, totalMinor: 0, cashMinor: 0 } : null,
         },
       });
     }),

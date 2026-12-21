@@ -173,6 +173,12 @@ export interface BillSummary extends Totals {
   createdAt: string;
   finalizedAt: string | null;
   cancelledAt: string | null;
+  /** The phone that issued it offline (its own invoice series); null when made online. */
+  deviceId: string | null;
+  /** Why an owner should look at it: an offline discount or udhar past a limit. */
+  reviewNote: string | null;
+  isReviewNeeded: boolean;
+  reviewedAt: string | null;
 }
 
 export interface Bill extends BillSummary {

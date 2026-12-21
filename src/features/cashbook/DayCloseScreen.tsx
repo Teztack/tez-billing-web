@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { CashDay, DayClose } from "@/api/admin/cashbook.api";
-import { DayCloseIcon } from "@/assets/icons";
+import { AlertIcon, DayCloseIcon } from "@/assets/icons";
 import { Card, EmptyState, ErrorState, PageHeader, SectionHeader, Spinner, Table, TableCell, TableRow, TextInput } from "@/components/ui";
 import { useCashDay, useCloses } from "@/hooks/use-cashbook";
 import { ApiError } from "@/lib/api-client";
@@ -67,7 +67,7 @@ function SalesByMode({ day }: { day: CashDay }) {
   );
 }
 
-function Closed({ close }: { close: DayClose }) {
+function Closed({ close, late }: { close: DayClose; late: CashDay["lateBills"] }) {
   return (
     <Card as="section" title="Day closed" description={`Closed at ${new Date(close.createdAt).toLocaleTimeString("en-IN", { timeStyle: "short" })}.`}>
       <dl className="flex flex-col gap-2 text-sm">
@@ -77,6 +77,15 @@ function Closed({ close }: { close: DayClose }) {
         <Row term="Left in the drawer" value={formatInr(close.closingCashMinor)} isTotal />
       </dl>
       {close.note ? <p className="mt-3 text-sm text-muted">{close.note}</p> : null}
+      {late && late.count > 0 ? (
+        <p role="status" className="mt-4 flex items-start gap-2 rounded-control border border-line-strong bg-warning-soft p-3 text-sm text-fg">
+          <AlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>
+            {late.count} bill{late.count === 1 ? "" : "s"} ({formatInr(late.totalMinor)}, {formatInr(late.cashMinor)} in cash) reached the store after this day
+            was closed — a phone billing offline synced later. The close stays as counted.
+          </span>
+        </p>
+      ) : null}
     </Card>
   );
 }
@@ -114,7 +123,7 @@ function DayBody({ slug, date }: { slug: string; date: string }) {
         <Drawer day={data} />
         <SalesByMode day={data} />
       </div>
-      {data.close ? <Closed close={data.close} /> : <CloseDayForm key={data.date} slug={slug} day={data} />}
+      {data.close ? <Closed close={data.close} late={data.lateBills} /> : <CloseDayForm key={data.date} slug={slug} day={data} />}
     </div>
   );
 }

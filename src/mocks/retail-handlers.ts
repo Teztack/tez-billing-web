@@ -129,6 +129,10 @@ function toBill(input: BillInput): Bill {
     createdAt: now,
     finalizedAt: isFinal ? now : null,
     cancelledAt: null,
+    deviceId: null,
+    reviewNote: null,
+    isReviewNeeded: false,
+    reviewedAt: null,
     lines: q.lines.map((l, i) => ({
       ...l,
       position: i + 1,
