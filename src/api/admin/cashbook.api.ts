@@ -34,6 +34,8 @@ export interface CashDay {
   expectedCashMinor: number;
   salesByMode: Array<{ mode: string; amountMinor: number }>;
   close: DayClose | null;
+  /** Closed days: bills dated that day that reached the server after the close (phones billing offline). */
+  lateBills: { count: number; totalMinor: number; cashMinor: number } | null;
 }
 
 export interface CloseInput {

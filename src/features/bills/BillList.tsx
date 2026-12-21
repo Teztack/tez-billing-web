@@ -3,19 +3,23 @@
 import type { BillSummary } from "@/api/retail.types";
 import type { PageInfo } from "@/api/types";
 import { BillingIcon, BillsIcon, PlusIcon } from "@/assets/icons";
-import { Button, EmptyState, ErrorState, LinkButton, List, ListRow, PageHeader, Select, Spinner, StatusBadge } from "@/components/ui";
+import { Badge, Button, EmptyState, ErrorState, LinkButton, List, ListRow, PageHeader, Select, Spinner, StatusBadge } from "@/components/ui";
 import { useBills } from "@/hooks/use-billing";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ApiError } from "@/lib/api-client";
 import { formatInr } from "@/lib/retail";
 
-/* Every bill, newest first, filterable by status; the filter and page live in the URL. */
+/*
+  Every bill, newest first, filterable by status — or the bills that need an owner's look (a phone billing
+  offline gave a discount or udhar past a limit). The filter and page live in the URL.
+*/
 
 const FILTERS = [
   { value: "final", label: "Saved" },
   { value: "held", label: "Held" },
   { value: "cancelled", label: "Cancelled" },
   { value: "all", label: "All" },
+  { value: "review", label: "Needs review" },
 ];
 
 const STATUS_LABEL: Record<string, string> = { final: "Saved", held: "Held", cancelled: "Cancelled" };
@@ -33,10 +37,11 @@ function BillRows({ bills }: { bills: BillSummary[] }) {
           href={`/bills/${b.id}`}
           icon={BillingIcon}
           title={b.invoiceNumber ?? "Held bill"}
-          meta={`${whenText(b)} · ${b.counter}`}
+          meta={`${whenText(b)} · ${b.counter}${b.deviceId ? " · billed offline" : ""}`}
           trailing={
             <span className="flex items-center gap-3">
               <span className="text-sm font-medium text-fg tabular-nums">{formatInr(b.totalMinor)}</span>
+              {b.isReviewNeeded ? <Badge tone="warning">Needs review</Badge> : null}
               <span className="hidden sm:inline">
                 <StatusBadge status={STATUS_TONE[b.status] ?? b.status} label={STATUS_LABEL[b.status] ?? b.status} />
               </span>
@@ -70,6 +75,13 @@ function Pager({ page, info, onPage }: { page: number; info: PageInfo; onPage: (
 function Results({ bills, status }: { bills: BillSummary[]; status: string }) {
   if (bills.length > 0) return <BillRows bills={bills} />;
   const label = FILTERS.find((f) => f.value === status)?.label.toLowerCase() ?? "";
+  if (status === "review") {
+    return (
+      <EmptyState title="Nothing to review" icon={BillsIcon}>
+        Bills from phones billing offline with a discount or udhar past a limit appear here.
+      </EmptyState>
+    );
+  }
   return (
     <EmptyState
       title={status === "all" ? "No bills yet" : `No ${label} bills`}
@@ -89,7 +101,8 @@ export function BillList({ slug }: { slug: string }) {
   const url = useUrlState(DEFAULTS);
   const status = url.get("status");
   const page = Math.max(1, Number(url.get("page")) || 1);
-  const { data, error, isPending } = useBills(slug, { status: status === "all" ? undefined : status, page });
+  const isReview = status === "review";
+  const { data, error, isPending } = useBills(slug, { status: status === "all" || isReview ? undefined : status, isReviewNeeded: isReview, page });
   return (
     <div>
       <PageHeader

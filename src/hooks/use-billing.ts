@@ -40,7 +40,7 @@ export function useSaveBill(slug: string) {
   });
 }
 
-export const useBills = (slug: string, filter: { status?: string; page?: number }) =>
+export const useBills = (slug: string, filter: { status?: string; page?: number; isReviewNeeded?: boolean }) =>
   useQuery({ queryKey: [BILLS, slug, filter], queryFn: () => listBills(slug, filter), placeholderData: keepPreviousData });
 
 export const useBill = (slug: string, id: string) => useQuery({ queryKey: [BILLS, slug, "one", id], queryFn: () => getBill(slug, id) });

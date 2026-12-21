@@ -57,6 +57,10 @@ export const setStyleOnWebsite = async (slug: string, id: string, showOnWebsite:
 export const cancelBill = async (slug: string, id: string, reason: string) =>
   (await request<{ data: Bill }>(apiPath(slug, "admin", `/bills/${encodeURIComponent(id)}/cancel`), send("POST", { reason }))).data;
 
+/** A flagged offline bill has been looked at: it leaves the "needs review" list. */
+export const markBillReviewed = async (slug: string, id: string) =>
+  (await request<{ data: Bill }>(apiPath(slug, "admin", `/bills/${encodeURIComponent(id)}/reviewed`), send("POST", {}))).data;
+
 export interface ImportResult {
   stylesCreated: number;
   variantsCreated: number;

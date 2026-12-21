@@ -32,8 +32,13 @@ export const quoteCart = async (slug: string, cart: { lines: CartLine[]; billDis
 export const saveBill = async (slug: string, input: BillInput, idempotencyKey: string) =>
   (await request<{ data: Bill }>(apiPath(slug, "account", "/bills"), post(input, { "idempotency-key": idempotencyKey }))).data;
 
-export const listBills = (slug: string, filter: { status?: string; page?: number }) => {
-  const params = new URLSearchParams({ page: String(filter.page ?? 1), pageSize: "25", ...(filter.status ? { status: filter.status } : {}) });
+export const listBills = (slug: string, filter: { status?: string; page?: number; isReviewNeeded?: boolean }) => {
+  const params = new URLSearchParams({
+    page: String(filter.page ?? 1),
+    pageSize: "25",
+    ...(filter.status ? { status: filter.status } : {}),
+    ...(filter.isReviewNeeded ? { isReviewNeeded: "true" } : {}),
+  });
   return request<Paged<BillSummary>>(apiPath(slug, "account", `/bills?${params.toString()}`));
 };
 
