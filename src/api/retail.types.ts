@@ -138,7 +138,8 @@ export interface Customer {
 
 export interface BillLine {
   position: number;
-  variantId: string;
+  /** The catalog item; null only on bills brought in from before Tezretail. */
+  variantId: string | null;
   sku: string;
   description: string;
   hsnCode: string;
@@ -190,6 +191,8 @@ export interface BillSummary extends Totals {
   /** The bill offer (spend-and-save) and coupon. */
   offerName: string | null;
   couponCode: string | null;
+  /** Brought in from before Tezretail (its own number and date): no stock or cash moved, left out of GST reports. */
+  isImported: boolean;
 }
 
 export interface Bill extends BillSummary {

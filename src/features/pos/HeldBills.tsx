@@ -28,7 +28,9 @@ export function cartFromBill(bill: Bill): CartState {
     salespersonUserId: bill.salespersonUserId ?? undefined,
     notes: bill.notes,
     billDiscount: bill.billDiscountKind && bill.billDiscountValue !== null ? { kind: bill.billDiscountKind, value: bill.billDiscountValue } : undefined,
-    items: bill.lines.map((l) => {
+    // Lines without a catalog item (only on bills brought in from before Tezretail) can't go back into a cart
+    items: bill.lines.flatMap((l) => {
+      if (!l.variantId) return [];
       const item: LookupItem = {
         id: l.variantId,
         styleId: "",
@@ -44,7 +46,7 @@ export function cartFromBill(bill: Bill): CartState {
         currency: bill.currency,
       };
       const discount = l.discountKind && l.discountValue !== null ? { kind: l.discountKind as "percent" | "flat", value: l.discountValue } : undefined;
-      return { item, qty: l.qty, discount };
+      return [{ item, qty: l.qty, discount }];
     }),
   };
 }

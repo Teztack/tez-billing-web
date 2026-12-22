@@ -93,8 +93,27 @@ interface LoadedProps {
   canCancel: boolean;
 }
 
+/** What this bill allows: a duplicate (not of held or imported bills), cancelling (managers, final bills made here). */
+function allowed(bill: Bill, canCancel: boolean) {
+  const isMadeHere = !bill.isImported;
+  return {
+    duplicateHref: bill.status !== "held" && isMadeHere ? `/pos?duplicate=${encodeURIComponent(bill.id)}` : undefined,
+    isCancellable: canCancel && bill.status === "final" && isMadeHere,
+  };
+}
+
+function ImportedNote({ bill }: { bill: Bill }) {
+  if (!bill.isImported) return null;
+  return (
+    <p className="no-print text-sm text-muted">
+      Brought in from before Tezretail: it didn&apos;t move stock or cash, and GST reports leave it out (its GST was filed already).
+    </p>
+  );
+}
+
 function LoadedInvoice({ slug, bill, store, storeName, canCancel }: LoadedProps) {
   const [paper, setPaper] = useState<Paper>("thermal");
+  const can = allowed(bill, canCancel);
   return (
     <div className={`paper-${paper}`}>
       <PageHeader
@@ -106,15 +125,14 @@ function LoadedInvoice({ slug, bill, store, storeName, canCancel }: LoadedProps)
             Counter {bill.counter}
           </span>
         }
-        actions={
-          <PrintActions paper={paper} onPaper={setPaper} duplicateHref={bill.status === "held" ? undefined : `/pos?duplicate=${encodeURIComponent(bill.id)}`} />
-        }
+        actions={<PrintActions paper={paper} onPaper={setPaper} duplicateHref={can.duplicateHref} />}
       />
       <div className="flex max-w-3xl flex-col gap-10">
+        <ImportedNote bill={bill} />
         <ReviewCard slug={slug} bill={bill} canReview={canCancel} />
         <InvoiceDocument view={invoiceFromBill(bill)} store={store} storeName={storeName} />
         {bill.status === "final" ? <WhatsAppCard slug={slug} billId={bill.id} customerPhone={bill.customer?.phone ?? null} /> : null}
-        {canCancel && bill.status === "final" ? <CancelForm slug={slug} billId={bill.id} /> : null}
+        {can.isCancellable ? <CancelForm slug={slug} billId={bill.id} /> : null}
       </div>
     </div>
   );

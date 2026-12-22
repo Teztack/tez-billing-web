@@ -168,6 +168,7 @@ function toBill(input: BillInput): Bill {
     reviewedAt: null,
     offerName: q.billOffer?.offerName ?? null,
     couponCode: q.couponCode,
+    isImported: false,
     lines: q.lines.map((l, i) => ({
       ...l,
       position: i + 1,
