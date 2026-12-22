@@ -76,6 +76,8 @@ export interface QuoteLine {
   unitPriceMinor: number;
   onHand: number;
   isShort: boolean;
+  /** The offer that discounted this line (ADR-0010), if any. */
+  offerName: string | null;
   grossMinor: number;
   netMinor: number;
   lineDiscountMinor: number;
@@ -104,6 +106,10 @@ export interface Quote extends Totals {
   discountBp: number;
   needsApproval: boolean;
   pricingMode: string;
+  /** The spend-and-save offer on the bill, if one applies. */
+  billOffer: { offerId: string; offerName: string; discountMinor: number } | null;
+  /** The coupon applied (upper case). */
+  couponCode: string | null;
 }
 
 /** credit_note: paid from a credit note's balance (exchanges); the payment's reference is the note's number. */
@@ -142,6 +148,8 @@ export interface BillLine {
   unitPriceMinor: number;
   discountKind: string | null;
   discountValue: number | null;
+  offerId: string | null;
+  offerName: string | null;
   lineDiscountMinor: number;
   billDiscountMinor: number;
   taxableMinor: number;
@@ -179,6 +187,9 @@ export interface BillSummary extends Totals {
   reviewNote: string | null;
   isReviewNeeded: boolean;
   reviewedAt: string | null;
+  /** The bill offer (spend-and-save) and coupon. */
+  offerName: string | null;
+  couponCode: string | null;
 }
 
 export interface Bill extends BillSummary {
@@ -241,6 +252,7 @@ export interface BillInput {
   lines: CartLine[];
   billDiscount?: Discount;
   placeOfSupply?: string;
+  couponCode?: string;
   heldBillId?: string;
   customer?: { phone: string; name?: string; gstin?: string; stateCode?: string };
   counter?: string;

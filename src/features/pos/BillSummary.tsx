@@ -3,12 +3,13 @@
 import { useState } from "react";
 import type { Discount, Quote } from "@/api/retail.types";
 import { AlertIcon } from "@/assets/icons";
-import { inputClass } from "@/components/ui";
-import { formatPercent, parsePercent, parseRupees, percentText, rupeesText } from "@/lib/retail";
+import { Button, inputClass, TextInput } from "@/components/ui";
+import { formatInr, formatPercent, parsePercent, parseRupees, percentText, rupeesText } from "@/lib/retail";
 
 /*
-  The bill discount (% or ₹) and the approval notice when it is above the
-  cashier's limit. The totals themselves are on the live invoice preview.
+  The bill discount (% or ₹), a coupon code, the bill offer that applies (ADR-0010), and the approval
+  notice when a discount given by hand is above the cashier's limit (offers never need approval). The
+  totals themselves are on the live invoice preview.
 */
 
 function BillDiscountInput({ initial, onChange }: { initial?: Discount; onChange: (discount?: Discount) => void }) {
@@ -44,16 +45,52 @@ function BillDiscountInput({ initial, onChange }: { initial?: Discount; onChange
   );
 }
 
+function CouponInput({ applied, problem, onApply }: { applied: string; problem: string | null; onApply: (code: string) => void }) {
+  const [text, setText] = useState(applied);
+  if (applied) {
+    return (
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span>
+          Coupon <span className="font-semibold">{applied}</span>
+        </span>
+        <Button variant="ghost" size="sm" onPress={() => onApply("")}>
+          Remove
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-end gap-2">
+        <TextInput className="flex-1" label="Coupon code" value={text} onChange={setText} placeholder="e.g. DIWALI10" />
+        <Button variant="secondary" isDisabled={!text.trim()} onPress={() => onApply(text)}>
+          Apply coupon
+        </Button>
+      </div>
+      {problem ? <p className="text-sm font-medium text-danger">{problem}</p> : null}
+    </div>
+  );
+}
+
 interface BillSummaryProps {
   quote?: Quote;
   billDiscount?: Discount;
   onBillDiscount: (discount?: Discount) => void;
+  couponCode: string;
+  couponProblem: string | null;
+  onCoupon: (code: string) => void;
 }
 
-export function BillSummary({ quote, billDiscount, onBillDiscount }: BillSummaryProps) {
+export function BillSummary({ quote, billDiscount, onBillDiscount, couponCode, couponProblem, onCoupon }: BillSummaryProps) {
   return (
     <div className="flex flex-col gap-2">
       <BillDiscountInput initial={billDiscount} onChange={onBillDiscount} />
+      <CouponInput key={couponCode} applied={couponCode} problem={couponProblem} onApply={onCoupon} />
+      {quote?.billOffer ? (
+        <p className="text-sm font-medium text-fg">
+          Offer on the bill: {quote.billOffer.offerName} · −{formatInr(quote.billOffer.discountMinor)}
+        </p>
+      ) : null}
       {quote && quote.discountMinor > 0 ? (
         <p className="text-xs text-subtle tabular-nums">Total discount on this bill: {formatPercent(quote.discountBp)}</p>
       ) : null}

@@ -18,7 +18,7 @@ const hasSession = (request: NextRequest) => SESSION_COOKIES.some((name) => Bool
 // Every store screen is for signed-in staff (the API checks again on each call)
 // Every staff screen (the (app) route group) needs a session; keep in step when a section is added
 export const needsLogin = (pathname: string) =>
-  /^\/(dashboard|support|pos|bills|returns|customers|catalog|stock|purchases|suppliers|dues|expenses|day-close|reports|settings)(\/|$)/.test(pathname);
+  /^\/(dashboard|support|pos|bills|returns|customers|catalog|stock|purchases|suppliers|dues|offers|expenses|day-close|reports|settings)(\/|$)/.test(pathname);
 
 const API_URL = process.env.API_URL ?? "http://localhost:4046";
 const PLATFORM_DOMAIN = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "";

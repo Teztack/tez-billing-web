@@ -56,6 +56,11 @@ function CartRow({ line, priced, dispatch }: RowProps) {
           {line.item.sku} · HSN {line.item.hsnCode}
           {priced ? ` · GST ${formatPercent(priced.rateBp)}` : ""}
         </span>
+        {priced?.offerName ? (
+          <span className="mt-1 block text-xs font-medium text-fg">
+            Offer: {priced.offerName} · −{formatInr(priced.lineDiscountMinor)}
+          </span>
+        ) : null}
         {priced?.isShort ? (
           <span className="mt-1 inline-flex items-center gap-1 text-xs text-warning">
             <AlertIcon aria-hidden className="size-3.5" /> Only {priced.onHand} in stock: sale allowed, check the shelf

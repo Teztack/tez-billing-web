@@ -24,7 +24,7 @@ export const useMe = (slug: string) => useQuery({ queryKey: ["me", slug], queryF
 export const useStoreSettings = (slug: string) => useQuery({ queryKey: ["store-settings", slug], queryFn: () => getStoreSettings(slug) });
 
 /** Re-prices the cart whenever it changes; keeps the last totals on screen while the next ones load. */
-export const useQuote = (slug: string, cart: { lines: CartLine[]; billDiscount?: Discount; placeOfSupply?: string }) =>
+export const useQuote = (slug: string, cart: { lines: CartLine[]; billDiscount?: Discount; placeOfSupply?: string; couponCode?: string }) =>
   useQuery({
     queryKey: ["quote", slug, cart],
     queryFn: () => quoteCart(slug, cart),

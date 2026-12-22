@@ -17,6 +17,8 @@ export interface InvoiceLine {
   rateBp: number;
   discountMinor: number;
   totalMinor: number;
+  /** The offer behind this line's discount (ADR-0010), if any. */
+  offerName: string | null;
 }
 
 export interface InvoiceBuyer {
@@ -38,6 +40,9 @@ export interface InvoiceView extends Totals {
   cancelReason: string | null;
   /** Who made the sale, when it was not the cashier. */
   salesperson: string | null;
+  /** The bill offer (spend-and-save) and the coupon, if any. */
+  billOfferName: string | null;
+  couponCode: string | null;
 }
 
 const SEPARATOR = " · ";
@@ -80,12 +85,15 @@ export function invoiceFromBill(bill: Bill): InvoiceView {
         rateBp: l.rateBp,
         discountMinor: l.lineDiscountMinor + l.billDiscountMinor,
         totalMinor: l.totalMinor,
+        offerName: l.offerName,
       };
     }),
     payments: bill.payments,
     notes: bill.notes,
     cancelReason: bill.cancelReason,
     salesperson: bill.salespersonName,
+    billOfferName: bill.offerName,
+    couponCode: bill.couponCode,
   };
 }
 
@@ -111,12 +119,15 @@ export function invoiceFromEBill(bill: EBill["bill"]): InvoiceView {
         rateBp: l.rateBp,
         discountMinor: l.lineDiscountMinor + l.billDiscountMinor,
         totalMinor: l.totalMinor,
+        offerName: null,
       };
     }),
     payments: bill.payments.map((p) => ({ mode: p.mode as Payment["mode"], amountMinor: p.amountMinor })),
     notes: bill.notes,
     cancelReason: bill.cancelReason,
     salesperson: bill.salespersonName,
+    billOfferName: null,
+    couponCode: null,
   };
 }
 
@@ -153,11 +164,14 @@ export function invoiceFromQuote(quote: Quote, extras: PreviewExtras): InvoiceVi
         rateBp: l.rateBp,
         discountMinor: l.lineDiscountMinor + l.billDiscountMinor,
         totalMinor: l.totalMinor,
+        offerName: l.offerName,
       };
     }),
     payments: extras.payments,
     notes: extras.notes?.trim() ?? "",
     cancelReason: null,
     salesperson: extras.salesperson ?? null,
+    billOfferName: quote.billOffer?.offerName ?? null,
+    couponCode: quote.couponCode,
   };
 }
