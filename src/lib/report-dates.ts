@@ -9,6 +9,8 @@ export type Preset = "today" | "last7" | "thisMonth" | "lastMonth" | "thisFy";
 export interface Range {
   from: string;
   to: string;
+  /** Count bills brought in from before Tezretail too (reports leave them out by default). */
+  includeImported?: boolean;
 }
 
 const DAY_MS = 86_400_000;

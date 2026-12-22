@@ -5,6 +5,8 @@ import { apiPath, request } from "@/lib/api-client";
 export interface Range {
   from: string;
   to: string;
+  /** Count bills brought in from before Tezretail too (reports leave them out by default). */
+  includeImported?: boolean;
 }
 
 export interface Summary {
@@ -74,7 +76,11 @@ export interface ReturnReasonRow {
 }
 
 const get = async <T>(slug: string, name: string, range: Range, extra = "") =>
-  (await request<{ data: T }>(apiPath(slug, "admin", `/reports/${name}?from=${range.from}&to=${range.to}${extra}`))).data;
+  (
+    await request<{ data: T }>(
+      apiPath(slug, "admin", `/reports/${name}?from=${range.from}&to=${range.to}${range.includeImported ? "&includeImported=true" : ""}${extra}`),
+    )
+  ).data;
 
 export const getSummary = (slug: string, range: Range) => get<Summary>(slug, "summary", range);
 export const getSalesByDay = (slug: string, range: Range) => get<DaySales[]>(slug, "sales-by-day", range);

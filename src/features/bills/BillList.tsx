@@ -42,6 +42,7 @@ function BillRows({ bills }: { bills: BillSummary[] }) {
             <span className="flex items-center gap-3">
               <span className="text-sm font-medium text-fg tabular-nums">{formatInr(b.totalMinor)}</span>
               {b.isReviewNeeded ? <Badge tone="warning">Needs review</Badge> : null}
+              {b.isImported ? <Badge>Imported</Badge> : null}
               <span className="hidden sm:inline">
                 <StatusBadge status={STATUS_TONE[b.status] ?? b.status} label={STATUS_LABEL[b.status] ?? b.status} />
               </span>

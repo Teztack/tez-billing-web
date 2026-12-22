@@ -7,17 +7,28 @@ import { useStoreSettings } from "@/hooks/use-billing";
 import { useSuppliers } from "@/hooks/use-purchases";
 import { readBill, readPriceList } from "./bill-text";
 import { priceDraft, purchaseDraft } from "./drafts";
+import { oldBillDraft, readDuesRegister } from "./old-sales";
+import { DuesReview, OldBillReview } from "./OldSalesReview";
 import { PriceListReview } from "./PriceListReview";
 import { PurchaseReview } from "./PurchaseReview";
 import { readDocument } from "./read-document";
 
 /*
-  Read bills (owners / managers): photos or PDFs of suppliers' bills, or a supplier's price list, read in this
-  browser with free OCR (web ADR-0003), then checked before anything is saved — a bill becomes a purchase, a price
-  list new catalog items. Several bills can be read one after another.
+  Read bills (owners / managers): photos or PDFs of suppliers' bills, a supplier's price list, old sale bills or a
+  dues register from before Tezretail, read in this browser with free OCR (web ADR-0003), then checked before
+  anything is saved — a supplier bill becomes a purchase, a price list new catalog items, an old bill an imported
+  bill, a dues register customers' opening balances.
 */
 
-type Kind = "bills" | "prices";
+type Kind = "bills" | "prices" | "old" | "dues";
+
+/** What the file picker says for each kind, and whether several files can be added at once. */
+const PICKER: Record<Kind, { label: string; isMany: boolean }> = {
+  bills: { label: "Bill photos or PDFs (several at once is fine)", isMany: true },
+  prices: { label: "Price list photo or PDF", isMany: false },
+  old: { label: "Old sale bills, one bill per photo or PDF (several at once is fine)", isMany: true },
+  dues: { label: "Dues register photo or PDF", isMany: false },
+};
 type Status = "reading" | "ready" | "failed" | "saved";
 
 interface Doc {
@@ -56,6 +67,14 @@ function useDocuments() {
   return { docs, add, update };
 }
 
+/** Price lists, old bills and dues registers: each has its own review. */
+function OtherReview({ slug, doc }: { slug: string; doc: Doc }) {
+  const name = doc.file.name;
+  if (doc.kind === "prices") return <PriceListReview slug={slug} initial={priceDraft(readPriceList(doc.lines))} fileName={name} />;
+  if (doc.kind === "old") return <OldBillReview slug={slug} initial={oldBillDraft(doc.lines, todayIso())} fileName={name} />;
+  return <DuesReview slug={slug} initial={readDuesRegister(doc.lines)} fileName={name} />;
+}
+
 function DocumentCard({ slug, doc, onSaved }: { slug: string; doc: Doc; onSaved: (savedAs: string) => void }) {
   const store = useStoreSettings(slug);
   const suppliers = useSuppliers(slug, { pageSize: 100 });
@@ -70,7 +89,7 @@ function DocumentCard({ slug, doc, onSaved }: { slug: string; doc: Doc; onSaved:
   }
   if (doc.status === "failed") return <ErrorState message={`${doc.file.name}: ${doc.error ?? "couldn't be read"}`} />;
   if (doc.status === "saved") return <SuccessNotice>{`${doc.file.name}: saved as ${doc.savedAs ?? "a purchase"}.`}</SuccessNotice>;
-  if (doc.kind === "prices") return <PriceListReview slug={slug} initial={priceDraft(readPriceList(doc.lines))} fileName={doc.file.name} />;
+  if (doc.kind !== "bills") return <OtherReview slug={slug} doc={doc} />;
   if (!suppliers.data || !store.data) return null;
   const draft = purchaseDraft(readBill(doc.lines), { suppliers: suppliers.data.data, storeGstin: store.data.gstin, today: todayIso() });
   return <PurchaseReview slug={slug} initial={draft} suppliers={suppliers.data.data} fileName={doc.file.name} onSaved={onSaved} />;
@@ -97,11 +116,13 @@ export function BillReaderScreen({ slug }: { slug: string }) {
               options={[
                 { value: "bills", label: "Suppliers' bills" },
                 { value: "prices", label: "A price list" },
+                { value: "old", label: "Old sale bills" },
+                { value: "dues", label: "A dues register" },
               ]}
             />
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {kind === "bills" ? "Bill photos or PDFs (several at once is fine)" : "Price list photo or PDF"}
-              <input type="file" accept={ACCEPT} multiple={kind === "bills"} onChange={onFiles} className="text-sm" />
+              {PICKER[kind].label}
+              <input type="file" accept={ACCEPT} multiple={PICKER[kind].isMany} onChange={onFiles} className="text-sm" />
             </label>
             <p className="text-xs text-subtle">Clear, straight photos in good light read best. A PDF from billing software is read exactly.</p>
           </div>
