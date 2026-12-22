@@ -20,3 +20,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# The bill reader's OCR files, copied from node_modules after install (src/scripts/copy-ocr-assets.ts)
+public/ocr/
