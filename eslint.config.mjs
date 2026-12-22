@@ -10,6 +10,8 @@ const compat = new FlatCompat({ baseDirectory: import.meta.dirname });
 */
 export default teztackNext({
   tsconfigRootDir: import.meta.dirname,
+  // The bill reader's OCR files, copied from node_modules after install (ADR-0003): third-party, minified
+  ignores: ["public/ocr/**"],
   nextConfigs: compat.extends("next/core-web-vitals"),
   envModules: ["src/config/env.ts", "src/tests/setup.ts", "playwright.config.ts", "src/mocks/**", "src/scripts/**", "src/middleware.ts"],
   layers: [

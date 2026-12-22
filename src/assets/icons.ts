@@ -37,6 +37,7 @@ export {
   Printer as PrintIcon,
   Truck as PurchasesIcon,
   ReceiptText as BillingIcon,
+  ScanText as ReadBillsIcon,
   RotateCcw as ReturnsIcon,
   Search as SearchIcon,
   Settings as SettingsIcon,

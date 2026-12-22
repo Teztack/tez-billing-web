@@ -14,7 +14,9 @@ const apiUrl = process.env.API_URL ?? "http://localhost:4046";
 const enforcedCsp = ["object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'"].join("; ");
 const reportOnlyCsp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval'" : ""}`,
+  // wasm-unsafe-eval: the bill reader's OCR engine is WebAssembly, served from this site (ADR-0003)
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${isDev ? "'unsafe-eval'" : ""}`,
+  "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
