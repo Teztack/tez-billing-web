@@ -87,6 +87,7 @@ function Lines({ view }: { view: InvoiceView }) {
                 <span className="block text-muted">
                   HSN {l.hsnCode} · {formatInr(l.unitPriceMinor)} each{l.discountMinor > 0 ? ` · disc. ${formatInr(l.discountMinor)}` : ""}
                 </span>
+                {l.offerName ? <span className="block text-muted">Offer: {l.offerName}</span> : null}
               </td>
               <td className="px-2 py-1.5 text-right text-fg tabular-nums">{l.qty}</td>
               <td className="px-2 py-1.5 text-right text-fg tabular-nums">{formatPercent(l.rateBp)}</td>
@@ -107,10 +108,16 @@ function taxRows(view: InvoiceView): Array<[string, number]> {
   ];
 }
 
+/** "Discount (Spend 3000 · coupon DIWALI10)" — what the bill offer and coupon were, when there were any. */
+function discountLabel(view: InvoiceView): string {
+  const parts = [view.billOfferName, view.couponCode ? `coupon ${view.couponCode}` : null].filter(Boolean);
+  return parts.length > 0 ? `Discount (${parts.join(" · ")})` : "Discount";
+}
+
 function Totals({ view }: { view: InvoiceView }) {
   const rows: Array<[string, number]> = [
     ["Subtotal", view.grossMinor],
-    ["Discount", -view.discountMinor],
+    [discountLabel(view), -view.discountMinor],
     ["Taxable value", view.taxableMinor],
     ...taxRows(view),
     ["Round off", view.roundOffMinor],

@@ -22,6 +22,7 @@ export {
   CircleAlert as AlertIcon,
   Coins as ExpensesIcon,
   Scale as DuesIcon,
+  BadgePercent as OffersIcon,
   Factory as SuppliersIcon,
   Files as BillsIcon,
   Hash as HashIcon,

@@ -11,6 +11,7 @@ import { returnsHandlers } from "./returns-handlers";
 import { stockHandlers } from "./stock-handlers";
 import { websiteHandlers } from "./website-handlers";
 import { devicesHandlers } from "./devices-handlers";
+import { offersHandlers } from "./offers-handlers";
 import { whatsappHandlers } from "./whatsapp-handlers";
 
 /*
@@ -133,4 +134,5 @@ export const handlers = [
   ...filingHandlers,
   ...whatsappHandlers,
   ...devicesHandlers,
+  ...offersHandlers,
 ];

@@ -13,6 +13,7 @@ import { useStaff } from "@/hooks/use-customers";
 import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { ApiError } from "@/lib/api-client";
 import { BillSummary } from "./BillSummary";
+import { isCouponError, useCoupon, type CouponState } from "./use-coupon";
 import { cartLines, cartReducer, EMPTY_CART, type CartAction, type CartState } from "./cart-state";
 import { CartTable } from "./CartTable";
 import { CustomerPanel, gstinError } from "./CustomerPanel";
@@ -36,6 +37,7 @@ function billInput(cart: CartState, action: BillInput["action"], counter: string
     counter,
     lines: cartLines(cart),
     billDiscount: cart.billDiscount,
+    couponCode: cart.couponCode || undefined,
     heldBillId: cart.heldBillId,
     notes: cart.notes || undefined,
     salespersonUserId: cart.salespersonUserId,
@@ -71,6 +73,7 @@ interface FormProps {
   entry: PaymentEntry;
   dispatch: Dispatch<CartAction>;
   discountKey: string;
+  coupon: CouponState;
 }
 
 function CustomerCards({ slug, cart, dispatch }: Pick<FormProps, "slug" | "cart" | "dispatch">) {
@@ -99,7 +102,7 @@ function CustomerCards({ slug, cart, dispatch }: Pick<FormProps, "slug" | "cart"
   );
 }
 
-function BillForm({ slug, cart, priced, entry, dispatch, discountKey, isApprovalNeeded }: FormProps & { isApprovalNeeded: boolean }) {
+function BillForm({ slug, cart, priced, entry, dispatch, discountKey, coupon, isApprovalNeeded }: FormProps & { isApprovalNeeded: boolean }) {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <Card as="section" title="Items" description="Scan a barcode or search; scanning again adds one more.">
@@ -122,6 +125,9 @@ function BillForm({ slug, cart, priced, entry, dispatch, discountKey, isApproval
             quote={priced}
             billDiscount={cart.billDiscount}
             onBillDiscount={(discount) => dispatch({ type: "billDiscount", discount })}
+            couponCode={cart.couponCode}
+            couponProblem={coupon.problem}
+            onCoupon={coupon.apply}
           />
           <PaymentPanel slug={slug} entry={entry} needsApproval={isApprovalNeeded} />
         </div>
@@ -215,7 +221,8 @@ export function PosScreen({ slug, counter, creditNote, duplicate }: { slug: stri
   const [cart, dispatch] = useReducer(cartReducer, EMPTY_CART);
   const copied = useDuplicate(slug, duplicate, (state) => dispatch({ type: "resume", state }));
   const lines = cartLines(cart);
-  const quote = useQuote(slug, { lines, billDiscount: cart.billDiscount });
+  const quote = useQuote(slug, { lines, billDiscount: cart.billDiscount, couponCode: cart.couponCode || undefined });
+  const coupon = useCoupon(quote.error, cart.couponCode, dispatch);
   const store = useStoreSettings(slug);
   const priced = lines.length > 0 ? quote.data : undefined;
   const [isOverCreditLimit, setIsOverCreditLimit] = useState(false);
@@ -254,7 +261,7 @@ export function PosScreen({ slug, counter, creditNote, duplicate }: { slug: stri
           />
         }
       />
-      <ErrorBanner errors={[save.error, quote.error, copied.error]} />
+      <ErrorBanner errors={[save.error, isCouponError(quote.error) ? null : quote.error, copied.error]} />
       <DuplicateNotice number={cart.sourceBillId ? copied.number : null} onClear={() => dispatch({ type: "clear" })} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <BillForm
@@ -264,6 +271,7 @@ export function PosScreen({ slug, counter, creditNote, duplicate }: { slug: stri
           entry={entry}
           dispatch={dispatch}
           discountKey={`${saveKey}-${cart.heldBillId ?? "new"}`}
+          coupon={coupon}
           isApprovalNeeded={isApprovalNeeded}
         />
         <Preview slug={slug} cart={cart} priced={priced} store={store.data} payments={entry.payments} />

@@ -13,13 +13,18 @@ import type { CartState } from "./cart-state";
   then replaces the held bill); Discard drops it.
 */
 
+const customerOf = (bill: Bill) => ({
+  customerPhone: bill.customer?.phone ?? "",
+  customerName: bill.customer?.name ?? "",
+  customerGstin: bill.customer?.gstin ?? "",
+});
+
 /** A held bill's lines as cart items (the bill keeps the snapshot of each item). */
 export function cartFromBill(bill: Bill): CartState {
   return {
     heldBillId: bill.id,
-    customerPhone: bill.customer?.phone ?? "",
-    customerName: bill.customer?.name ?? "",
-    customerGstin: bill.customer?.gstin ?? "",
+    couponCode: bill.couponCode ?? "",
+    ...customerOf(bill),
     salespersonUserId: bill.salespersonUserId ?? undefined,
     notes: bill.notes,
     billDiscount: bill.billDiscountKind && bill.billDiscountValue !== null ? { kind: bill.billDiscountKind, value: bill.billDiscountValue } : undefined,

@@ -39,6 +39,7 @@ function priceLine(l: { variantId: string; qty: number }) {
     unitPriceMinor: item.priceMinor,
     onHand: ON_HAND,
     isShort: l.qty > ON_HAND,
+    offerName: null,
     grossMinor: totalMinor,
     netMinor: totalMinor,
     lineDiscountMinor: 0,
@@ -68,8 +69,34 @@ function quote(lines: Array<{ variantId: string; qty: number }>): Quote {
     discountBp: 0,
     needsApproval: false,
     pricingMode: "inclusive",
+    billOffer: null,
+    couponCode: null,
   };
 }
+
+/** The mock's one coupon: WELCOME10, 10% off the bill (rounded to the rupee). Any other code is refused. */
+export const MOCK_COUPON = "WELCOME10";
+const COUPON_BP = 1000;
+const RUPEE = 100;
+
+function withCoupon(q: Quote, code: string | undefined): Quote | null {
+  if (!code) return q;
+  if (code.toUpperCase() !== MOCK_COUPON) return null;
+  const off = Math.round((q.totalMinor * COUPON_BP) / BP / RUPEE) * RUPEE;
+  return {
+    ...q,
+    discountMinor: q.discountMinor + off,
+    totalMinor: q.totalMinor - off,
+    couponCode: MOCK_COUPON,
+    billOffer: { offerId: "offer-welcome", offerName: "Welcome 10%", discountMinor: off },
+  };
+}
+
+const couponRefused = (code: string) =>
+  HttpResponse.json(
+    { error: { code: "coupon_invalid", message: `Coupon ${code.toUpperCase()} isn't valid, or has ended`, requestId: "mock-req" } },
+    { status: 422 },
+  );
 
 const bills = new Map<string, Bill>();
 
@@ -106,8 +133,14 @@ function peopleOf(input: BillInput, bill: { id: string; number: string; isFinal:
   };
 }
 
+/** The mock's price for a bill: the plain quote, with the coupon when it is the mock's one. */
+function priced(input: BillInput): Quote {
+  const plain = quote(input.lines);
+  return withCoupon(plain, input.couponCode) ?? plain;
+}
+
 function toBill(input: BillInput): Bill {
-  const q = quote(input.lines);
+  const q = priced(input);
   const id = `b-${bills.size + 1}`;
   const isFinal = input.action === "finalize";
   const now = new Date().toISOString();
@@ -133,12 +166,16 @@ function toBill(input: BillInput): Bill {
     reviewNote: null,
     isReviewNeeded: false,
     reviewedAt: null,
+    offerName: q.billOffer?.offerName ?? null,
+    couponCode: q.couponCode,
     lines: q.lines.map((l, i) => ({
       ...l,
       position: i + 1,
       axes: ITEMS.find((it) => it.id === l.variantId)?.axes ?? {},
       discountKind: null,
       discountValue: null,
+      offerId: null,
+      offerName: null,
     })),
     payments: input.payments?.map((p) => ({ ...p, reference: p.reference ?? "" })) ?? [],
     ...peopleOf(input, { id, number, isFinal, totalMinor: q.totalMinor }),
@@ -183,7 +220,11 @@ export const retailHandlers = [
     }),
   ),
   ...zone("account", "/bills/quote").map((p) =>
-    http.post(p, async ({ request }) => HttpResponse.json({ data: quote(((await request.json()) as BillInput).lines) })),
+    http.post(p, async ({ request }) => {
+      const input = (await request.json()) as BillInput;
+      const priced = withCoupon(quote(input.lines), input.couponCode);
+      return priced ? HttpResponse.json({ data: priced }) : couponRefused(input.couponCode ?? "");
+    }),
   ),
   ...zone("account", "/bills").map((p) =>
     http.post(p, async ({ request }) => {

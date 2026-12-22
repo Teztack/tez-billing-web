@@ -14,6 +14,8 @@ export interface CartItem {
 export interface CartState {
   items: CartItem[];
   billDiscount?: Discount;
+  /** A coupon typed at the counter (ADR-0010); empty: none. */
+  couponCode: string;
   customerPhone: string;
   customerName: string;
   /** A business buyer's GSTIN (B2B invoice); empty for walk-in customers. */
@@ -34,6 +36,7 @@ export type CartAction =
   | { type: "remove"; variantId: string }
   | { type: "lineDiscount"; variantId: string; discount?: Discount }
   | { type: "billDiscount"; discount?: Discount }
+  | { type: "coupon"; code: string }
   | { type: "customer"; phone: string; name: string }
   | { type: "gstin"; gstin: string }
   | { type: "salesperson"; userId?: string }
@@ -41,7 +44,7 @@ export type CartAction =
   | { type: "resume"; state: CartState }
   | { type: "clear" };
 
-export const EMPTY_CART: CartState = { items: [], customerPhone: "", customerName: "", customerGstin: "", notes: "" };
+export const EMPTY_CART: CartState = { items: [], couponCode: "", customerPhone: "", customerName: "", customerGstin: "", notes: "" };
 
 const MAX_QTY = 9999;
 
@@ -71,6 +74,7 @@ const HANDLERS: Handlers = {
   remove: (state, a) => removeLine(state, a.variantId),
   lineDiscount: (state, a) => updateLine(state, a.variantId, (line) => ({ ...line, discount: a.discount })),
   billDiscount: (state, a) => ({ ...state, billDiscount: a.discount }),
+  coupon: (state, a) => ({ ...state, couponCode: a.code.trim().toUpperCase() }),
   customer: (state, a) => ({ ...state, customerPhone: a.phone, customerName: a.name }),
   gstin: (state, a) => ({ ...state, customerGstin: a.gstin.toUpperCase() }),
   salesperson: (state, a) => ({ ...state, salespersonUserId: a.userId }),
