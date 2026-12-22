@@ -145,6 +145,26 @@ function toBill(input: BillInput): Bill {
   };
 }
 
+/** A bill phone A issued offline with a discount past the cashier's limit: synced, recorded, flagged for review. */
+export const OFFLINE_BILL_ID = "b-offline-1";
+
+function seedOfflineBill() {
+  const item = ITEMS[0];
+  if (!item) return;
+  const bill = toBill({ action: "finalize", lines: [{ variantId: item.id, qty: 1 }], payments: [{ mode: "cash", amountMinor: item.priceMinor }] });
+  bills.set(OFFLINE_BILL_ID, {
+    ...bill,
+    id: OFFLINE_BILL_ID,
+    invoiceNumber: "ACMA/26-27/00041",
+    counter: "Phone",
+    deviceId: "dev-1",
+    reviewNote: "Billed offline: Discount of 20% is over the 10% limit",
+    isReviewNeeded: true,
+  });
+}
+
+seedOfflineBill();
+
 export const retailHandlers = [
   ...zone("account", "/me").map((p) =>
     http.get(p, () => HttpResponse.json({ data: { userId: USERS[0]?.id, name: USERS[0]?.name, email: USERS[0]?.email, role: "owner" } })),
@@ -174,13 +194,24 @@ export const retailHandlers = [
   ),
   ...zone("account", "/bills").map((p) =>
     http.get(p, ({ request }) => {
-      const status = new URL(request.url).searchParams.get("status");
-      const list = [...bills.values()].filter((b) => !status || b.status === status).reverse();
+      const query = new URL(request.url).searchParams;
+      const status = query.get("status");
+      const isReview = query.get("isReviewNeeded") === "true";
+      const list = [...bills.values()].filter((b) => (!status || b.status === status) && (!isReview || b.isReviewNeeded)).reverse();
       return HttpResponse.json({ data: list, page: { page: 1, pageSize: 25, totalCount: list.length, totalPages: 1 } });
     }),
   ),
   ...zone("account", "/bills/:id").map((p) =>
     http.get(p, ({ params }) => (bills.has(String(params.id)) ? HttpResponse.json({ data: bills.get(String(params.id)) }) : notFound("Bill"))),
+  ),
+  ...zone("admin", "/bills/:id/reviewed").map((p) =>
+    http.post(p, ({ params }) => {
+      const bill = bills.get(String(params.id));
+      if (!bill?.reviewNote) return notFound("Bill to review");
+      const reviewed = { ...bill, isReviewNeeded: false, reviewedAt: new Date().toISOString() };
+      bills.set(reviewed.id, reviewed);
+      return HttpResponse.json({ data: reviewed });
+    }),
   ),
   ...zone("admin", "/catalog/attributes").map((p) => http.get(p, () => HttpResponse.json({ data: [] }))),
   ...zone("admin", "/catalog/styles").map((p) =>

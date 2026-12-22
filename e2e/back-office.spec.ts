@@ -58,6 +58,8 @@ test("a cashier records tea money, and the manager closes the day short", async 
   await page.goto("/expenses");
   await signIn(page);
   await expect(page.getByRole("heading", { level: 1, name: "Expenses" })).toBeVisible();
+  // A form filled before the page is interactive is reset when it hydrates: wait for it to settle
+  await page.waitForLoadState("networkidle");
   await expect(page.getByRole("button", { name: "Record expense" })).toBeDisabled();
   await page.getByLabel("Amount (₹)").fill("150");
   await expect(page.getByRole("button", { name: "Record expense" })).toBeEnabled();
@@ -65,6 +67,7 @@ test("a cashier records tea money, and the manager closes the day short", async 
   await expect(page.getByRole("status").filter({ hasText: "Recorded Tea & snacks · ₹150.00" })).toBeVisible();
   await page.goto("/day-close");
   await expect(page.getByRole("heading", { level: 1, name: "Day close" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
   // Rs 2,000 opening + Rs 5,198 cash sales − Rs 150 tea
   await expect(page.getByText("₹7,048.00").first()).toBeVisible();
   await page.getByLabel("Cash counted now (₹)").fill("7000");
@@ -72,6 +75,8 @@ test("a cashier records tea money, and the manager closes the day short", async 
   await expect(page.getByRole("button", { name: "Close the day" })).toBeEnabled();
   await page.getByRole("button", { name: "Close the day" }).click();
   await expect(page.getByText("Day closed")).toBeVisible();
+  // A phone billing offline synced a cash bill after the close: shown against the day, the close stands
+  await expect(page.getByRole("status").filter({ hasText: "reached the store after this" })).toContainText("₹1,299.00 in cash");
 });
 
 test("the owner sees who to chase and which supplier bills are overdue", async ({ page }) => {

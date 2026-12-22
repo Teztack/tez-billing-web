@@ -66,7 +66,8 @@ export const cashbookHandlers = [
             { mode: "upi", amountMinor: 259_800 },
           ],
           close: closes.get(date) ?? null,
-          lateBills: closes.has(date) ? { count: 0, totalMinor: 0, cashMinor: 0 } : null,
+          // A phone billing offline synced one Rs 1,299 cash bill after the day was closed
+          lateBills: closes.has(date) ? { count: 1, totalMinor: 129_900, cashMinor: 129_900 } : null,
         },
       });
     }),
