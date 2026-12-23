@@ -50,7 +50,7 @@ const HINTS: Array<[string, string]> = [
 
 export function ShortcutHints() {
   return (
-    <p className="hidden flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle lg:flex" aria-label="Keyboard shortcuts">
+    <p className="hidden flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted lg:flex" aria-label="Keyboard shortcuts">
       {HINTS.map(([key, what]) => (
         <span key={key} className="inline-flex items-center gap-1">
           <kbd className="rounded border border-line-strong bg-surface-raised px-1.5 py-0.5 font-mono text-xs text-fg">{key}</kbd>

@@ -58,4 +58,5 @@ export const STORE_SETTINGS: StoreSettings = {
   exchangeWindowDays: 30,
   allowSaleItemRefunds: false,
   whatsappAutoSend: false,
+  upiId: "acmefashions@okaxis",
 };

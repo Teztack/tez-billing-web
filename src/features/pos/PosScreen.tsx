@@ -13,6 +13,9 @@ import { PreviewDialog } from "./PosDialogs";
 import { ShortcutHints, usePosShortcuts } from "./PosShortcuts";
 import { isCouponError } from "./use-coupon";
 import { useCounter } from "./use-counter";
+import type { QuickMode } from "./QuickPay";
+import { UpiPayDialog } from "./UpiPayDialog";
+import { useTenant } from "@/context/tenant-context";
 
 /*
   The billing counter, built to need as few steps as possible: scan, search (suggestions as you type) or tap a
@@ -74,6 +77,11 @@ export function PosScreen({ slug, counter, creditNote, duplicate }: { slug: stri
   const store = useStoreSettings(slug);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [known, setKnown] = useState<Customer | null>(null);
+  const [isUpiOpen, setIsUpiOpen] = useState(false);
+  const site = useTenant();
+  const upiId = store.data?.upiId ?? null;
+  // UPI shows the pay QR first when the store has a UPI ID; cash and card save straight away
+  const onQuickPay = (mode: QuickMode) => (mode === "upi" && upiId ? setIsUpiOpen(true) : c.quickPay(mode));
   usePosShortcuts({ canHold: c.canHold, canSave: c.canSave, onHold: c.hold, onSave: c.finalize });
   return (
     <div>
@@ -101,10 +109,21 @@ export function PosScreen({ slug, counter, creditNote, duplicate }: { slug: stri
           discountKey={`${c.saveKey}-${c.cart.heldBillId ?? "new"}`}
           coupon={c.coupon}
           isApprovalNeeded={c.entry.isApprovalNeeded}
-          quickPay={{ isReady: c.isQuickReady, isSaving: c.save.isPending, onPay: c.quickPay }}
+          quickPay={{ isReady: c.isQuickReady, isSaving: c.save.isPending, onPay: onQuickPay }}
           actions={<PosActions isSaving={c.save.isPending} canHold={c.lines.length > 0} canSave={c.canSave} onHold={c.hold} onSave={c.finalize} />}
         />
       </div>
+      {upiId ? (
+        <UpiPayDialog
+          isOpen={isUpiOpen}
+          onClose={() => setIsUpiOpen(false)}
+          upiId={upiId}
+          storeName={site.name}
+          amountMinor={c.priced?.totalMinor ?? 0}
+          isSaving={c.save.isPending}
+          onPaid={() => c.quickPay("upi")}
+        />
+      ) : null}
       <PreviewDialog
         slug={slug}
         cart={c.cart}

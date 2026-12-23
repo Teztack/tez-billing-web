@@ -20,6 +20,9 @@ import {
 } from "@/components/ui";
 import { useBills } from "@/hooks/use-billing";
 import { useUrlState } from "@/hooks/use-url-state";
+import { billSource } from "@/features/shared/search-sources";
+import { SuggestSearch } from "@/features/shared/SuggestSearch";
+import { useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import { formatInr } from "@/lib/retail";
 
@@ -122,6 +125,22 @@ function Results({ query, status, onPage }: { query: ReturnType<typeof useBills>
   );
 }
 
+/** Find a bill by its number or the customer's phone: matches open as you type. */
+function BillSearch({ slug }: { slug: string }) {
+  const [text, setText] = useState("");
+  return (
+    <SuggestSearch
+      slug={slug}
+      source={billSource}
+      className="min-w-56 flex-1"
+      label="Find a bill"
+      value={text}
+      onChange={setText}
+      placeholder="Bill number or customer phone"
+    />
+  );
+}
+
 export function BillList({ slug }: { slug: string }) {
   const url = useUrlState(DEFAULTS);
   const status = url.get("status") as Filter;
@@ -139,7 +158,10 @@ export function BillList({ slug }: { slug: string }) {
           </LinkButton>
         }
       />
-      <Segmented label="Show" options={FILTERS} value={status} onChange={(next) => url.set({ status: next, page: "1" })} />
+      <div className="flex flex-wrap items-center gap-3">
+        <BillSearch slug={slug} />
+        <Segmented label="Show" options={FILTERS} value={status} onChange={(next) => url.set({ status: next, page: "1" })} />
+      </div>
       <Results query={bills} status={status} onPage={(p) => url.set({ page: String(p) })} />
     </div>
   );

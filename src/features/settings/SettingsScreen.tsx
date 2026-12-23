@@ -32,7 +32,7 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]["key"];
 
-type Form = Record<"legalName" | "gstin" | "stateCode" | "address" | "phone" | "invoicePrefix" | "cashierMax" | "managerMax", string> & {
+type Form = Record<"legalName" | "gstin" | "stateCode" | "address" | "phone" | "invoicePrefix" | "cashierMax" | "managerMax" | "upiId", string> & {
   pricingMode: StoreSettings["pricingMode"];
 };
 
@@ -46,6 +46,7 @@ const toForm = (s: StoreSettings): Form => ({
   pricingMode: s.pricingMode,
   cashierMax: percentText(s.cashierMaxDiscountBp),
   managerMax: percentText(s.managerMaxDiscountBp),
+  upiId: s.upiId ?? "",
 });
 
 function toPatch(f: Form): Partial<StoreSettings> {
@@ -59,6 +60,7 @@ function toPatch(f: Form): Partial<StoreSettings> {
     phone: f.phone,
     invoicePrefix: f.invoicePrefix,
     pricingMode: f.pricingMode,
+    upiId: f.upiId.trim() || null,
     ...(cashier === null ? {} : { cashierMaxDiscountBp: cashier }),
     ...(manager === null ? {} : { managerMaxDiscountBp: manager }),
   };
@@ -100,6 +102,9 @@ function StoreForm({ slug, initial, onSaved }: { slug: string; initial: StoreSet
           </Select>
         </div>
       </FormSection>
+      <FormSection title="Getting paid" description="Your UPI ID: the counter shows a pay QR with the bill amount, and bills with money owed print it.">
+        <div className="grid gap-5 sm:grid-cols-2">{field("upiId", "UPI ID (optional)", "e.g. yourstore@okaxis")}</div>
+      </FormSection>
       <FormSection title="Discount limits" description="Above these, the counter asks for a manager's or the owner's PIN.">
         <div className="grid gap-5 sm:grid-cols-2">
           {field("cashierMax", "Cashier discount limit (%)")}
@@ -131,6 +136,7 @@ function StoreSection({ slug, settings }: { slug: string; settings: StoreSetting
         ["Address", settings.address],
         ["Invoice prefix", settings.invoicePrefix],
         ["Prices on tags", settings.pricingMode === "inclusive" ? "Include GST" : "GST added on top"],
+        ["UPI ID", settings.upiId ?? "Not set: no pay QR"],
         ["Discount limits", `Cashier ${percentText(settings.cashierMaxDiscountBp)}% · manager ${percentText(settings.managerMaxDiscountBp)}%`],
       ]}
     >

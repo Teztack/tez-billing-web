@@ -128,6 +128,8 @@ export interface Customer {
   email: string | null;
   gstin: string | null;
   stateCode: string | null;
+  /** Optional, printed under the buyer on the invoice. */
+  address: string | null;
   /** What they owe; below zero = an advance they paid. */
   creditDueMinor: number;
   /** 0 = no limit. */
@@ -248,6 +250,8 @@ export interface StoreSettings {
   allowSaleItemRefunds: boolean;
   /** Send each bill to the customer on WhatsApp as soon as it is saved (when the store's number is set up). */
   whatsappAutoSend: boolean;
+  /** The store's UPI ID (name@bank) for the pay QR; null until set. */
+  upiId: string | null;
 }
 
 export interface BillInput {
@@ -257,7 +261,7 @@ export interface BillInput {
   placeOfSupply?: string;
   couponCode?: string;
   heldBillId?: string;
-  customer?: { phone: string; name?: string; gstin?: string; stateCode?: string };
+  customer?: { phone: string; name?: string; gstin?: string; stateCode?: string; address?: string };
   counter?: string;
   salespersonUserId?: string;
   /** The bill this one copies ("Duplicate bill"). */

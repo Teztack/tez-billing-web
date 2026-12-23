@@ -25,6 +25,7 @@ export interface InvoiceBuyer {
   name: string;
   phone: string;
   gstin: string | null;
+  address?: string | null;
 }
 
 export interface InvoiceView extends Totals {
@@ -72,7 +73,7 @@ export function invoiceFromBill(bill: Bill): InvoiceView {
     isDraft: bill.status === "held",
     isCancelled: bill.status === "cancelled",
     placeOfSupply: bill.placeOfSupply,
-    buyer: bill.customer ? { name: bill.customer.name, phone: bill.customer.phone, gstin: bill.customer.gstin } : null,
+    buyer: bill.customer ? { name: bill.customer.name, phone: bill.customer.phone, gstin: bill.customer.gstin, address: bill.customer.address } : null,
     lines: bill.lines.map((l) => {
       const [name, variant] = splitDescription(l.description);
       return {
@@ -106,7 +107,7 @@ export function invoiceFromEBill(bill: EBill["bill"]): InvoiceView {
     isDraft: false,
     isCancelled: bill.status === "cancelled",
     placeOfSupply: bill.placeOfSupply,
-    buyer: bill.customer ? { name: bill.customer.name, phone: bill.customer.phone, gstin: bill.customer.gstin } : null,
+    buyer: bill.customer ? { name: bill.customer.name, phone: bill.customer.phone, gstin: bill.customer.gstin, address: bill.customer.address } : null,
     lines: bill.lines.map((l) => {
       const [name, variant] = splitDescription(l.description);
       return {
@@ -135,15 +136,22 @@ export interface PreviewExtras {
   buyerName: string;
   buyerPhone: string;
   buyerGstin?: string;
+  buyerAddress?: string;
   notes?: string;
   salesperson?: string | null;
   placeOfSupply: string;
   payments: Array<Pick<Payment, "mode" | "amountMinor">>;
 }
 
+/** The buyer as typed at the counter (none without a phone number). */
+function previewBuyer(extras: PreviewExtras): InvoiceBuyer | null {
+  const phone = extras.buyerPhone.trim();
+  if (!phone) return null;
+  return { name: extras.buyerName.trim(), phone, gstin: extras.buyerGstin?.trim() || null, address: extras.buyerAddress?.trim() || null };
+}
+
 /** The counter's live preview: not saved yet, so no number and no date. */
 export function invoiceFromQuote(quote: Quote, extras: PreviewExtras): InvoiceView {
-  const phone = extras.buyerPhone.trim();
   return {
     ...totalsOf(quote),
     number: null,
@@ -151,7 +159,7 @@ export function invoiceFromQuote(quote: Quote, extras: PreviewExtras): InvoiceVi
     isDraft: true,
     isCancelled: false,
     placeOfSupply: extras.placeOfSupply,
-    buyer: phone ? { name: extras.buyerName.trim(), phone, gstin: extras.buyerGstin?.trim() || null } : null,
+    buyer: previewBuyer(extras),
     lines: quote.lines.map((l) => {
       const [name, variant] = splitDescription(l.description);
       return {

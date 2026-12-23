@@ -6,6 +6,7 @@ import { Copy, DeleteIcon, MessageCircle, PrintIcon } from "@/assets/icons";
 import { Button, ConfirmDialog, ErrorState, Menu, PageHeader, Select, Spinner, StatusBadge, TextInput, useToast, type MenuItem } from "@/components/ui";
 import { InvoiceDocument } from "@/features/shared/invoice/InvoiceDocument";
 import { invoiceFromBill } from "@/features/shared/invoice/invoice-view";
+import { InvoiceQrs } from "./InvoiceQrs";
 import { ReviewCard } from "./ReviewCard";
 import { WhatsAppDialog } from "./WhatsAppDialog";
 import { useBill, useMe, useStoreSettings } from "@/hooks/use-billing";
@@ -144,7 +145,12 @@ function LoadedInvoice({ slug, bill, store, storeName, canCancel }: LoadedProps)
       <div className="flex max-w-3xl flex-col gap-6">
         <ImportedNote bill={bill} />
         <ReviewCard slug={slug} bill={bill} canReview={canCancel} />
-        <InvoiceDocument view={invoiceFromBill(bill)} store={store} storeName={storeName} />
+        <InvoiceDocument
+          view={invoiceFromBill(bill)}
+          store={store}
+          storeName={storeName}
+          extras={<InvoiceQrs slug={slug} bill={bill} store={store} storeName={storeName} />}
+        />
         <WhatsAppDialog slug={slug} billId={bill.id} customerPhone={bill.customer?.phone ?? null} isOpen={open === "whatsapp"} onClose={close} />
         {can.isCancellable ? <CancelDialog slug={slug} billId={bill.id} isOpen={open === "cancel"} onClose={close} /> : null}
       </div>

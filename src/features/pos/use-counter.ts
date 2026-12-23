@@ -33,7 +33,14 @@ function billInput(cart: CartState, action: BillInput["action"], counter: string
     notes: cart.notes || undefined,
     salespersonUserId: cart.salespersonUserId,
     sourceBillId: cart.sourceBillId,
-    customer: phone ? { phone, name: cart.customerName.trim() || undefined, gstin: cart.customerGstin.trim() || undefined } : undefined,
+    customer: phone
+      ? {
+          phone,
+          name: cart.customerName.trim() || undefined,
+          gstin: cart.customerGstin.trim() || undefined,
+          address: cart.customerAddress?.trim() || undefined,
+        }
+      : undefined,
   };
 }
 

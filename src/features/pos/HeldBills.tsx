@@ -18,6 +18,7 @@ const customerOf = (bill: Bill) => ({
   customerPhone: bill.customer?.phone ?? "",
   customerName: bill.customer?.name ?? "",
   customerGstin: bill.customer?.gstin ?? "",
+  customerAddress: bill.customer?.address ?? "",
 });
 
 /** A held bill's lines as cart items (the bill keeps the snapshot of each item). */

@@ -14,6 +14,7 @@ export { Menu, type MenuItem } from "./Menu";
 export { Modal } from "./Modal";
 export { PageHeader, SectionHeader } from "./PageHeader";
 export { Pagination, type PageInfo } from "./Pagination";
+export { QrCode } from "./QrCode";
 export { Segmented } from "./Segmented";
 export { Select } from "./Select";
 export { StatTile } from "./StatTile";

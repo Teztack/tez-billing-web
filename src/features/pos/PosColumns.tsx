@@ -59,6 +59,8 @@ export function ItemsColumn({ slug, cart, priced, dispatch, known, onKnown }: Co
             gstin={cart.customerGstin}
             onChange={(phone, name) => dispatch({ type: "customer", phone, name })}
             onGstin={(gstin) => dispatch({ type: "gstin", gstin })}
+            address={cart.customerAddress ?? ""}
+            onAddress={(address) => dispatch({ type: "address", address })}
             onKnown={onKnown}
           />
           <SaleDetailsButton slug={slug} cart={cart} dispatch={dispatch} />

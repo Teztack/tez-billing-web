@@ -22,10 +22,12 @@ function Tile({ item, onAdd }: { item: LookupItem; onAdd: (item: LookupItem) => 
       type="button"
       whileTap={{ scale: 0.97 }}
       onClick={() => onAdd(item)}
-      aria-label={`Add ${item.styleName} ${axesText(item.axes)}`.trim()}
       className="flex min-h-16 flex-col items-start justify-between gap-1 rounded-control border border-line bg-surface-raised p-2.5 text-left shadow-card transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-pop"
     >
-      <span className="line-clamp-1 text-sm font-medium text-fg">{item.styleName}</span>
+      <span className="line-clamp-1 text-sm font-medium text-fg">
+        <span className="sr-only">Add </span>
+        {item.styleName}
+      </span>
       <span className="flex w-full items-baseline justify-between gap-2 text-xs">
         <span className="truncate text-muted">{axesText(item.axes) || item.sku}</span>
         <span className="shrink-0 font-medium text-fg tabular-nums">{formatInr(item.priceMinor)}</span>

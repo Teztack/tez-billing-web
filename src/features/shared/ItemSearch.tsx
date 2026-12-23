@@ -6,12 +6,13 @@ import type { LookupItem } from "@/api/retail.types";
 import { TextInput, cx } from "@/components/ui";
 import { BarcodeIcon } from "@/assets/icons";
 import { ApiError } from "@/lib/api-client";
+import { CameraScanButton } from "./CameraScan";
 import { axesText, formatInr } from "@/lib/retail";
 
 /*
   Scan or search. A scanner types the barcode and presses Enter → exact lookup. Typing a name, style code or SKU
   shows suggestions as you type (after a short pause); arrows move through them and Enter adds the highlighted
-  one. Escape clears. Focus returns here after every add, so the next scan just works. The box has the id
+  one. Escape clears. The camera button scans with the phone or laptop camera instead (ADR-0005). Focus returns here after every add, so the next scan just works. The box has the id
   "item-search" so a shortcut (F2) can jump to it.
 */
 
@@ -126,22 +127,26 @@ export function ItemSearch({ slug, onAdd }: { slug: string; onAdd: (item: Lookup
 
   return (
     <div className="flex flex-col gap-2">
-      <TextInput
-        ref={input}
-        id={ITEM_SEARCH_ID}
-        label="Scan barcode or search item"
-        value={text}
-        onChange={(next) => {
-          setText(next);
-          if (!next.trim()) setResults([]);
-        }}
-        onKeyDown={onKeyDown}
-        type="search"
-        icon={BarcodeIcon}
-        isLabelHidden
-        placeholder="Scan a barcode, or type a name, style code or SKU"
-        error={message}
-      />
+      <div className="flex items-start gap-2">
+        <TextInput
+          className="min-w-0 flex-1"
+          ref={input}
+          id={ITEM_SEARCH_ID}
+          label="Scan barcode or search item"
+          value={text}
+          onChange={(next) => {
+            setText(next);
+            if (!next.trim()) setResults([]);
+          }}
+          onKeyDown={onKeyDown}
+          type="search"
+          icon={BarcodeIcon}
+          isLabelHidden
+          placeholder="Scan a barcode, or type a name, style code or SKU"
+          error={message}
+        />
+        <CameraScanButton onCode={(code) => find(code.trim()).catch((err: unknown) => setMessage(err instanceof Error ? err.message : "Search failed"))} />
+      </div>
       {results.length > 0 ? <Results results={results} active={active} onPick={add} /> : null}
     </div>
   );

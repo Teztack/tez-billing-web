@@ -64,6 +64,7 @@ export function PreviewDialog({ slug, cart, priced, store, payments, isOpen, onC
             buyerName: cart.customerName,
             buyerPhone: cart.customerPhone,
             buyerGstin: cart.customerGstin,
+            buyerAddress: cart.customerAddress,
             notes: cart.notes,
             salesperson: staffName,
             placeOfSupply: store.stateCode,

@@ -16,12 +16,13 @@ import {
   TableLink,
   TableRow,
   TableSkeleton,
-  TextInput,
   type TableColumn,
 } from "@/components/ui";
 import { useMe } from "@/hooks/use-billing";
 import { useCustomers } from "@/hooks/use-customers";
 import { useUrlDialog, useUrlState } from "@/hooks/use-url-state";
+import { customerSource } from "@/features/shared/search-sources";
+import { SuggestSearch } from "@/features/shared/SuggestSearch";
 import { CustomerFormDialog } from "./CustomerForm";
 import { ApiError } from "@/lib/api-client";
 import { canManage, formatInr } from "@/lib/retail";
@@ -152,12 +153,11 @@ export function CustomerList({ slug }: { slug: string }) {
       <Header slug={slug} />
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-end gap-3">
-          <TextInput
+          <SuggestSearch
+            slug={slug}
+            source={customerSource}
             className="min-w-56 flex-1"
             label="Search customers"
-            isLabelHidden
-            type="search"
-            icon={SearchIcon}
             value={text}
             onChange={setText}
             placeholder="Name or phone number"

@@ -94,7 +94,7 @@ test("a business buyer gets a B2B invoice with the salesperson, and the bill can
   await scan.fill("2000000000015");
   await scan.press("Enter");
   await page.getByLabel("Phone").fill("9123456780");
-  await page.getByRole("button", { name: "Add name or GSTIN" }).click();
+  await page.getByRole("button", { name: /Add name, address or GSTIN|Edit details/ }).click();
   const buyer = page.getByRole("dialog", { name: "Customer details" });
   await buyer.getByLabel("GSTIN (business buyers)").fill("33aabcm1234d1z2");
   await buyer.getByRole("button", { name: "Done" }).click();

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { findCustomer } from "@/api/account/billing.api";
 import type { Customer } from "@/api/retail.types";
 import { Building2, Pencil, PhoneIcon, UserIcon } from "@/assets/icons";
-import { Badge, Button, Modal, TextInput } from "@/components/ui";
+import { Badge, Button, Modal, TextArea, TextInput } from "@/components/ui";
 import { formatInr } from "@/lib/retail";
 
 /*
@@ -29,6 +29,8 @@ interface CustomerPanelProps {
   gstin: string;
   onChange: (phone: string, name: string) => void;
   onGstin: (gstin: string) => void;
+  address: string;
+  onAddress: (address: string) => void;
   /** The customer found for the number (null while unknown), for their usual items. */
   onKnown?: (customer: Customer | null) => void;
 }
@@ -56,27 +58,26 @@ function Summary({ lookup, name, gstin, onEdit }: { lookup: Lookup; name: string
         {gstin ? <Badge>GSTIN {gstin}</Badge> : null}
       </div>
       <Button variant="ghost" size="sm" icon={Pencil} onPress={onEdit}>
-        {name || gstin ? "Edit details" : "Add name or GSTIN"}
+        {name || gstin ? "Edit details" : "Add name, address or GSTIN"}
       </Button>
     </div>
   );
 }
 
-function DetailsDialog({
-  isOpen,
-  onClose,
-  name,
-  gstin,
-  onName,
-  onGstin,
-}: {
+interface DetailsProps {
   isOpen: boolean;
   onClose: () => void;
   name: string;
   gstin: string;
+  address: string;
   onName: (v: string) => void;
   onGstin: (v: string) => void;
-}) {
+  onAddress: (v: string) => void;
+}
+
+const ADDRESS_MAX = 300;
+
+function DetailsDialog({ isOpen, onClose, name, gstin, address, onName, onGstin, onAddress }: DetailsProps) {
   return (
     <Modal
       isOpen={isOpen}
@@ -101,14 +102,29 @@ function DetailsDialog({
           hint="Printed on the invoice for a B2B sale; leave empty otherwise"
           error={gstinError(gstin)}
         />
+        <TextArea
+          label="Address (optional)"
+          value={address}
+          onChange={(v) => onAddress(v.slice(0, ADDRESS_MAX))}
+          rows={2}
+          placeholder="Door no., street, area, town"
+          hint="Printed on the invoice and kept for next time"
+        />
       </div>
     </Modal>
   );
 }
 
-export function CustomerPanel({ slug, phone, name, gstin, onChange, onGstin, onKnown }: CustomerPanelProps) {
+export function CustomerPanel({ slug, phone, name, gstin, address, onChange, onGstin, onAddress, onKnown }: CustomerPanelProps) {
   const [lookup, setLookup] = useState<Lookup>({ state: "none" });
   const [isEditing, setIsEditing] = useState(false);
+
+  /** A returning customer fills in what isn't typed yet. */
+  function fillFrom(customer: Customer, phoneTyped: string) {
+    if (customer.name && !name) onChange(phoneTyped, customer.name);
+    if (customer.gstin && !gstin) onGstin(customer.gstin);
+    if (customer.address && !address) onAddress(customer.address);
+  }
 
   function changePhone(next: string) {
     onChange(next, name);
@@ -119,8 +135,7 @@ export function CustomerPanel({ slug, phone, name, gstin, onChange, onGstin, onK
       .then((customer) => {
         setLookup(customer ? { state: "found", customer } : { state: "new" });
         onKnown?.(customer);
-        if (customer?.name && !name) onChange(next, customer.name);
-        if (customer?.gstin && !gstin) onGstin(customer.gstin);
+        if (customer) fillFrom(customer, next);
       })
       .catch(() => setLookup({ state: "new" }));
   }
@@ -140,7 +155,16 @@ export function CustomerPanel({ slug, phone, name, gstin, onChange, onGstin, onK
         error={gstinError(gstin) ? "Check the GSTIN in the customer's details" : undefined}
       />
       <Summary lookup={shown} name={name} gstin={gstin} onEdit={() => setIsEditing(true)} />
-      <DetailsDialog isOpen={isEditing} onClose={() => setIsEditing(false)} name={name} gstin={gstin} onName={(v) => onChange(phone, v)} onGstin={onGstin} />
+      <DetailsDialog
+        isOpen={isEditing}
+        onClose={() => setIsEditing(false)}
+        name={name}
+        gstin={gstin}
+        address={address}
+        onName={(v) => onChange(phone, v)}
+        onGstin={onGstin}
+        onAddress={onAddress}
+      />
     </div>
   );
 }

@@ -16,11 +16,12 @@ import {
   TableLink,
   TableRow,
   TableSkeleton,
-  TextInput,
   type TableColumn,
 } from "@/components/ui";
 import { useSuppliers } from "@/hooks/use-purchases";
 import { useUrlDialog, useUrlState } from "@/hooks/use-url-state";
+import { supplierSource } from "@/features/shared/search-sources";
+import { SuggestSearch } from "@/features/shared/SuggestSearch";
 import { SupplierFormDialog } from "./SupplierForm";
 import { ApiError } from "@/lib/api-client";
 import { balanceText } from "./purchase-labels";
@@ -135,12 +136,11 @@ export function SupplierList({ slug }: { slug: string }) {
       <SupplierFormDialog slug={slug} isOpen={dialog.isOpen} onClose={dialog.close} />
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-end gap-3">
-          <TextInput
+          <SuggestSearch
+            slug={slug}
+            source={supplierSource}
             className="min-w-56 flex-1"
             label="Search suppliers"
-            isLabelHidden
-            type="search"
-            icon={SearchIcon}
             value={text}
             onChange={setText}
             placeholder="Name, phone or GSTIN"

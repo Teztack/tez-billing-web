@@ -18,10 +18,11 @@ import {
   TableLink,
   TableRow,
   TableSkeleton,
-  TextInput,
 } from "@/components/ui";
 import { useStock, useStockSummary } from "@/hooks/use-stock";
 import { useUrlState } from "@/hooks/use-url-state";
+import { stockSource } from "@/features/shared/search-sources";
+import { SuggestSearch } from "@/features/shared/SuggestSearch";
 import { StockAdjustSheet } from "./StockAdjust";
 import { StockCountSheet } from "./StockCount";
 import { ApiError } from "@/lib/api-client";
@@ -160,12 +161,11 @@ export function StockScreen({ slug }: { slug: string }) {
       <div className="flex flex-col gap-5">
         {summary.data ? <Tiles summary={summary.data} /> : null}
         <div className="flex flex-wrap items-end gap-3">
-          <TextInput
+          <SuggestSearch
+            slug={slug}
+            source={stockSource}
             className="min-w-56 flex-1"
             label="Search stock"
-            isLabelHidden
-            type="search"
-            icon={SearchIcon}
             value={text}
             onChange={setText}
             placeholder="Item name, style code, SKU or barcode"

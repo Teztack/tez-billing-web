@@ -20,6 +20,8 @@ export interface CartState {
   customerName: string;
   /** A business buyer's GSTIN (B2B invoice); empty for walk-in customers. */
   customerGstin: string;
+  /** Optional, printed on the invoice and kept on the customer. */
+  customerAddress?: string;
   placeOfSupply?: string;
   notes: string;
   /** Who made the sale, when it was not the cashier. */
@@ -39,6 +41,7 @@ export type CartAction =
   | { type: "coupon"; code: string }
   | { type: "customer"; phone: string; name: string }
   | { type: "gstin"; gstin: string }
+  | { type: "address"; address: string }
   | { type: "salesperson"; userId?: string }
   | { type: "notes"; notes: string }
   | { type: "resume"; state: CartState }
@@ -77,6 +80,7 @@ const HANDLERS: Handlers = {
   coupon: (state, a) => ({ ...state, couponCode: a.code.trim().toUpperCase() }),
   customer: (state, a) => ({ ...state, customerPhone: a.phone, customerName: a.name }),
   gstin: (state, a) => ({ ...state, customerGstin: a.gstin.toUpperCase() }),
+  address: (state, a) => ({ ...state, customerAddress: a.address }),
   salesperson: (state, a) => ({ ...state, salespersonUserId: a.userId }),
   notes: (state, a) => ({ ...state, notes: a.notes }),
   resume: (_state, a) => a.state,

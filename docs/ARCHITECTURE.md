@@ -39,3 +39,9 @@ tenant's pages can't be reached from another's host.
   drops its frame by itself.
 - Motion animates opacity and transform only (under 200 ms) and respects reduced motion (`StaffProviders`). Unit
   tests skip animations and stand in for Next's router (`src/tests/setup.ts`).
+- The frame is a slim icon rail (opens on hover or focus) and a top bar with search anything (`CommandPalette`,
+  Ctrl+K), the main action and the account menu. Home (`/dashboard`) is the start screen after sign-in.
+- Every search box suggests records while typing (`SuggestSearch` with a source from
+  `features/shared/search-sources.ts`); the scan box suggests items and can use the camera (`CameraScan`).
+- Forms start from the last values used on this computer (`useRemembered`, `lastUsed`); dropdowns with many
+  choices are `Combobox` (searchable, with "Add …" where a new one can be made on the spot).

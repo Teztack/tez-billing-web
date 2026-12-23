@@ -21,6 +21,8 @@ import {
 } from "@/components/ui";
 import { useArchiveStyle, useCatalogAttributes, useDeleteStyle, useStyles } from "@/hooks/use-store-admin";
 import { useUrlState } from "@/hooks/use-url-state";
+import { itemSource } from "@/features/shared/search-sources";
+import { SuggestSearch } from "@/features/shared/SuggestSearch";
 import { ImportSheet } from "./ImportScreen";
 import { NewStyleSheet } from "./NewStyleForm";
 import { ApiError } from "@/lib/api-client";
@@ -154,6 +156,22 @@ function ArchivedTable({ slug, rows, footer }: { slug: string; rows: Style[]; fo
   );
 }
 
+/** Find an item by name, style code or SKU: matches open their style as you type. */
+function ItemFind({ slug }: { slug: string }) {
+  const [text, setText] = useState("");
+  return (
+    <SuggestSearch
+      slug={slug}
+      source={itemSource}
+      className="min-w-56 flex-1"
+      label="Find an item"
+      value={text}
+      onChange={setText}
+      placeholder="Name, style code or SKU"
+    />
+  );
+}
+
 export function CatalogScreen({ slug }: { slug: string }) {
   const url = useUrlState(DEFAULTS);
   const view: View = url.get("view") === "archived" ? "archived" : "live";
@@ -180,7 +198,10 @@ export function CatalogScreen({ slug }: { slug: string }) {
       <NewStyleSheet slug={slug} isOpen={url.get("new") === "1"} onClose={() => url.set({ new: "" })} />
       <ImportSheet slug={slug} isOpen={url.get("import") === "1"} onClose={() => url.set({ import: "" })} />
       <div className="flex flex-col gap-5">
-        <Segmented label="Show" options={VIEWS} value={view} onChange={(next) => url.set({ view: next, page: "1" })} />
+        <div className="flex flex-wrap items-center gap-3">
+          <ItemFind slug={slug} />
+          <Segmented label="Show" options={VIEWS} value={view} onChange={(next) => url.set({ view: next, page: "1" })} />
+        </div>
         <CatalogBody
           slug={slug}
           attributes={attributes}

@@ -82,3 +82,28 @@ test("on a phone the menu opens as a sheet and closes when a page is picked", as
   await expect(page.getByRole("heading", { level: 1, name: "Customers" })).toBeVisible();
   await expect(menu).toBeHidden();
 });
+
+test("Home has the day's actions; Ctrl+K finds a customer from anywhere", async ({ page }) => {
+  await page.goto("/dashboard");
+  await signIn(page);
+  await expect(page.getByRole("region", { name: "Quick actions" }).getByRole("link", { name: /New bill/ })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("dialog", { name: "Search" });
+  await search.getByLabel("Search anything").fill("priya");
+  await expect(search.getByRole("option", { name: /Priya Raman/ })).toBeVisible();
+  await search.getByLabel("Search anything").press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Priya Raman" })).toBeVisible();
+});
+
+test("a list's search box suggests records while typing", async ({ page }) => {
+  await page.goto("/customers");
+  await signIn(page);
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Search customers").fill("pri");
+  await page
+    .getByRole("list", { name: "Suggestions for search customers" })
+    .getByRole("link", { name: /Priya Raman/ })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Priya Raman" })).toBeVisible();
+});
