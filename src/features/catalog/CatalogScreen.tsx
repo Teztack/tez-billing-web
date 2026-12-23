@@ -19,7 +19,7 @@ import {
   TableSkeleton,
   useToast,
 } from "@/components/ui";
-import { useArchiveStyle, useAttributes, useDeleteStyle, useInstallDomain, useStyles } from "@/hooks/use-store-admin";
+import { useArchiveStyle, useCatalogAttributes, useDeleteStyle, useStyles } from "@/hooks/use-store-admin";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ImportSheet } from "./ImportScreen";
 import { NewStyleSheet } from "./NewStyleForm";
@@ -27,8 +27,8 @@ import { ApiError } from "@/lib/api-client";
 import { formatInr } from "@/lib/retail";
 
 /*
-  The catalog: first-time setup (install the clothing attributes and GST slabs), then the styles as a paged
-  table. "New style" and "Import items" open sheets (?new=1, ?import=1). Cost and margin: managers only.
+  The catalog: the styles as a paged table (a new store gets the clothing attributes and GST slabs by itself the
+  first time, no setup step). "New style" and "Import items" open sheets (?new=1, ?import=1). Cost and margin: managers only.
 */
 
 const PERCENT = 100;
@@ -42,24 +42,6 @@ const COLUMNS = [
   { label: "Price", isNumeric: true },
   { label: "Margin", isNumeric: true },
 ];
-
-function Setup({ slug }: { slug: string }) {
-  const install = useInstallDomain(slug);
-  return (
-    <EmptyState
-      title="Set up your catalog"
-      icon={CatalogIcon}
-      action={
-        <Button onPress={() => install.mutate("clothing")} isLoading={install.isPending}>
-          {install.isPending ? "Setting up…" : "Set up for a clothing store"}
-        </Button>
-      }
-    >
-      Adds clothing attributes (brand, category, season, fabric, size, colour, fit…) and the apparel GST slabs (5% up to ₹2,500, 18% above). You can change them
-      later.
-    </EmptyState>
-  );
-}
 
 const marginText = (price: number, cost?: number) => (cost && price > 0 ? `${Math.round(((price - cost) / price) * PERCENT)}%` : "—");
 
@@ -176,9 +158,8 @@ export function CatalogScreen({ slug }: { slug: string }) {
   const url = useUrlState(DEFAULTS);
   const view: View = url.get("view") === "archived" ? "archived" : "live";
   const page = Math.max(1, Number(url.get("page")) || 1);
-  const attributes = useAttributes(slug);
+  const attributes = useCatalogAttributes(slug);
   const styles = useStyles(slug, page, view === "archived");
-  const isSetUp = (attributes.data ?? []).length > 0;
   const onNew = () => url.set({ new: "1" });
   return (
     <div>
@@ -186,16 +167,14 @@ export function CatalogScreen({ slug }: { slug: string }) {
         title="Catalog"
         description="Styles with their sizes and colours. Cost and margin are visible to managers only."
         actions={
-          isSetUp ? (
-            <>
-              <Button variant="secondary" icon={Upload} onPress={() => url.set({ import: "1" })}>
-                Import items
-              </Button>
-              <Button icon={PlusIcon} onPress={onNew}>
-                New style
-              </Button>
-            </>
-          ) : undefined
+          <>
+            <Button variant="secondary" icon={Upload} onPress={() => url.set({ import: "1" })}>
+              Import items
+            </Button>
+            <Button icon={PlusIcon} onPress={onNew}>
+              New style
+            </Button>
+          </>
         }
       />
       <NewStyleSheet slug={slug} isOpen={url.get("new") === "1"} onClose={() => url.set({ new: "" })} />
@@ -217,7 +196,7 @@ export function CatalogScreen({ slug }: { slug: string }) {
 
 interface BodyProps {
   slug: string;
-  attributes: ReturnType<typeof useAttributes>;
+  attributes: ReturnType<typeof useCatalogAttributes>;
   styles: ReturnType<typeof useStyles>;
   isArchived: boolean;
   onNew: () => void;
@@ -234,6 +213,5 @@ function CatalogBody({ attributes, ...props }: BodyProps) {
   if (attributes.isPending || props.styles.isPending) return <TableSkeleton caption="Styles" columns={COLUMNS} />;
   const error = attributes.error ?? props.styles.error;
   if (error) return <ErrorState message={error.message} requestId={error instanceof ApiError ? error.requestId : undefined} />;
-  if ((attributes.data ?? []).length === 0) return <Setup slug={props.slug} />;
   return <StyleRows {...props} />;
 }

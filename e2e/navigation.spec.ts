@@ -64,7 +64,7 @@ test("every add button opens its dialog, and Escape closes it", async ({ page })
   for (const [path, button, dialog] of DIALOGS) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
-    await page.getByRole("main").getByRole("button", { name: button, exact: true }).first().click();
+    await page.locator("header").getByRole("button", { name: button, exact: true }).click();
     const opened = page.getByRole("dialog", { name: dialog });
     await expect(opened).toBeVisible();
     await page.keyboard.press("Escape");

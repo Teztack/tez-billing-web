@@ -4,6 +4,7 @@ export { Barcode } from "./Barcode";
 export { Button, LinkButton, buttonClasses } from "./Button";
 export { Card } from "./Card";
 export { Checkbox } from "./Checkbox";
+export { Combobox, type ComboOption } from "./Combobox";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { cx } from "./cx";
 export { Field } from "./Field";
@@ -21,4 +22,4 @@ export { Table, TableCell, TableLink, TableRow, TableSkeleton, type TableColumn 
 export { Tabs, type TabItem } from "./Tabs";
 export { TextArea } from "./TextArea";
 export { TextInput, inputClass } from "./TextInput";
-export { ToastProvider, useToast } from "./Toast";
+export { ToastProvider, useToast, type ToastOptions } from "./Toast";

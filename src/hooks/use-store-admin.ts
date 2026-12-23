@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import {
   cancelBill,
   markBillReviewed,
@@ -32,6 +33,21 @@ export function useInstallDomain(slug: string) {
     mutationFn: (domain: string) => installDomain(slug, domain),
     onSuccess: () => client.invalidateQueries({ queryKey: ["attributes", slug] }),
   });
+}
+
+/**
+ * The catalog attributes, set up by themselves: a new store gets the clothing set (categories, sizes, colours,
+ * GST slabs) the first time anyone opens the catalog, with no setup step. Pending until they are there.
+ */
+export function useCatalogAttributes(slug: string) {
+  const attributes = useAttributes(slug);
+  const install = useInstallDomain(slug);
+  const isEmpty = attributes.data?.length === 0;
+  const { isIdle, mutate } = install;
+  useEffect(() => {
+    if (isEmpty && isIdle) mutate("clothing");
+  }, [isEmpty, isIdle, mutate]);
+  return { data: attributes.data, isPending: attributes.isPending || (isEmpty && !install.isError), error: attributes.error ?? install.error };
 }
 
 export const useStyles = (slug: string, page: number, isArchived = false) =>

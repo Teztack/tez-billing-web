@@ -65,7 +65,7 @@ test("a cashier records tea money, and the manager closes the day short", async 
   await expect(page.getByRole("heading", { level: 1, name: "Expenses" })).toBeVisible();
   // A form filled before the page is interactive is reset when it hydrates: wait for it to settle
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Record expense" }).click();
+  await page.locator("header").getByRole("button", { name: "Record expense" }).click();
   const expense = page.getByRole("dialog", { name: "Record an expense" });
   await expect(expense.getByRole("button", { name: "Record expense" })).toBeDisabled();
   await expense.getByLabel("Amount (₹)").fill("150");
@@ -92,7 +92,7 @@ test("the owner sees who to chase and which supplier bills are overdue", async (
   await page.goto("/dues");
   await signIn(page);
   await expect(page.getByRole("heading", { level: 1, name: "Dues" })).toBeVisible();
-  await expect(page.getByText("Customers owe you")).toBeVisible();
+  await expect(page.getByText("Customers owe you", { exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: /Customers who owe/ })).toContainText("Owed for 45 days");
   await page.getByRole("link", { name: "Bills to pay" }).click();
   await expect(page.getByRole("table", { name: /Unpaid supplier bills/ })).toContainText("12 days overdue");

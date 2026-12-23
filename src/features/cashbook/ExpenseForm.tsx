@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import type { ExpenseMode } from "@/api/account/expenses.api";
-import { Button, ErrorState, Modal, Segmented, Select, TextInput, useToast } from "@/components/ui";
+import { Button, Combobox, ErrorState, Modal, Segmented, TextInput, useToast } from "@/components/ui";
+import { lastUsed, remember } from "@/hooks/use-remembered";
 import { useAddExpense } from "@/hooks/use-cashbook";
 import { ApiError } from "@/lib/api-client";
 import { formatInr, parseRupees } from "@/lib/retail";
@@ -19,7 +20,17 @@ interface Fields {
   reference: string;
 }
 
-const fresh = (): Fields => ({ category: "tea_snacks", amount: "", mode: "cash", spentOn: todayIso(), description: "", reference: "" });
+const LAST = "expense.last";
+/** A new expense starts with the last category and payment mode used on this computer. */
+const fresh = (): Fields => ({
+  category: "tea_snacks",
+  mode: "cash",
+  ...lastUsed<Partial<Fields>>(LAST, {}),
+  amount: "",
+  spentOn: todayIso(),
+  description: "",
+  reference: "",
+});
 
 function amountOf(text: string): number | null {
   const paise = parseRupees(text);
@@ -31,6 +42,9 @@ export function ExpenseDialog({ slug, isOpen, onClose }: { slug: string; isOpen:
   const toast = useToast();
   const formId = useId();
   const [fields, setFields] = useState<Fields>(fresh);
+  useEffect(() => {
+    if (isOpen) setFields(fresh());
+  }, [isOpen]);
   const set =
     <K extends keyof Fields>(key: K) =>
     (value: Fields[K]) =>
@@ -51,6 +65,7 @@ export function ExpenseDialog({ slug, isOpen, onClose }: { slug: string; isOpen:
     };
     add.mutate(input, {
       onSuccess: () => {
+        remember(LAST, { category: fields.category, mode: fields.mode });
         toast(`Recorded ${categoryLabel(fields.category)} · ${formatInr(paise)}`);
         setFields(fresh());
         onClose();
@@ -77,13 +92,7 @@ export function ExpenseDialog({ slug, isOpen, onClose }: { slug: string; isOpen:
       }
     >
       <form id={formId} onSubmit={onSubmit} className="flex flex-col gap-4" aria-label="Record an expense" noValidate>
-        <Select label="Category" value={fields.category} onChange={set("category")}>
-          {CATEGORIES.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </Select>
+        <Combobox label="Category" value={fields.category} options={CATEGORIES} onChange={set("category")} />
         <TextInput label="Amount (₹)" inputMode="decimal" value={fields.amount} onChange={set("amount")} error={problem} placeholder="0.00" />
         <div className="flex flex-col gap-1.5">
           <span aria-hidden className="text-sm font-medium text-fg">

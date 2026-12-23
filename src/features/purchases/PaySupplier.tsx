@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import type { PurchaseSummary, Supplier, SupplierPaymentMode } from "@/api/admin/purchases.api";
 import { Button, Checkbox, ErrorState, Modal, Segmented, TextInput, useToast } from "@/components/ui";
 import { usePaySupplier, usePurchases } from "@/hooks/use-purchases";
+import { useRemembered } from "@/hooks/use-remembered";
 import { ApiError } from "@/lib/api-client";
 import { formatInr, parseRupees, rupeesText } from "@/lib/retail";
 import { settlePlan, tickedTotal, type SettleChoice } from "./pay-plan";
@@ -49,7 +50,7 @@ function BillPicker({ bills, ticked, onToggle }: { bills: PurchaseSummary[]; tic
 
 function usePayForm() {
   const [amount, setAmount] = useState("");
-  const [mode, setMode] = useState<SupplierPaymentMode>("bank");
+  const [mode, setMode] = useRemembered<SupplierPaymentMode>("supplier-payment.mode", "bank");
   const [reference, setReference] = useState("");
   const [choice, setChoice] = useState<SettleChoice>("oldest");
   const [ticked, setTicked] = useState<Set<string>>(new Set());

@@ -11,6 +11,8 @@ import { CONTROL, describedBy, FieldFrame } from "./Field";
 
 export interface TextInputProps {
   label: string;
+  /** A fixed id, for a shortcut that jumps to this field (otherwise one is generated). */
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
@@ -30,7 +32,8 @@ export interface TextInputProps {
 export const inputClass = cx(CONTROL, "min-h-10");
 
 export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function TextInput(props, ref) {
-  const id = useId();
+  const generated = useId();
+  const id = props.id ?? generated;
   const IconComponent = props.icon;
   return (
     <div className={props.className}>

@@ -6,6 +6,7 @@ import type { CreditPaymentMode, Customer } from "@/api/retail.types";
 import { PrintIcon } from "@/assets/icons";
 import { Button, Checkbox, ErrorState, LinkButton, Modal, Segmented, SuccessNotice, TextInput } from "@/components/ui";
 import { useReceivePayment } from "@/hooks/use-customers";
+import { useRemembered } from "@/hooks/use-remembered";
 import { ApiError } from "@/lib/api-client";
 import { formatInr, parseRupees, rupeesText } from "@/lib/retail";
 
@@ -47,7 +48,7 @@ export function RecordPaymentDialog({ slug, customer, isOpen, onClose }: { slug:
   const formId = useId();
   const receive = useReceivePayment(slug, customer.id);
   const [amount, setAmount] = useState("");
-  const [mode, setMode] = useState<CreditPaymentMode>("cash");
+  const [mode, setMode] = useRemembered<CreditPaymentMode>("customer-payment.mode", "cash");
   const [reference, setReference] = useState("");
   const [isAdvance, setIsAdvance] = useState(false);
   const [key, setKey] = useState(() => crypto.randomUUID());

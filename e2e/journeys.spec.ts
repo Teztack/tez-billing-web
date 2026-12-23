@@ -34,16 +34,38 @@ test("a cashier scans an item, takes cash and gets a GST invoice", async ({ page
   await expect(preview).toContainText("GSTIN 33AAACB1234C1Z5");
   await page.keyboard.press("Escape");
   await expect(preview).toBeHidden();
-  await page.getByRole("button", { name: "Fill" }).first().click();
-  await page.getByRole("button", { name: "Save & print" }).click();
+  // One click: the whole bill in cash, saved and printed
+  await page.getByRole("button", { name: "Cash: pay in full and print" }).click();
   await expect(page.getByRole("article", { name: /Invoice ACM\// })).toContainText("TAX INVOICE");
   await expect(page.getByRole("article")).toContainText("GSTIN 33AAACB1234C1Z5");
+});
+
+test("a best seller is one tap away, and the F9 key saves and prints", async ({ page }) => {
+  await page.goto("/pos");
+  await signIn(page);
+  await expect(page.getByRole("heading", { level: 1, name: "New bill" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("region", { name: "Quick add" }).getByRole("button", { name: "Add Cotton Kurta M Navy" }).click();
+  await expect(page.getByRole("table", { name: "Items on this bill" })).toContainText("Cotton Kurta");
+  // Typing shows suggestions without pressing Enter
+  const scan = page.getByLabel("Scan barcode or search item");
+  await scan.fill("kurta");
+  await expect(page.getByRole("list", { name: "Search results" })).toContainText("KRT101-L-NAVY");
+  await scan.press("ArrowDown");
+  await scan.press("Enter");
+  await expect(page.getByRole("table", { name: "Items on this bill" })).toContainText("L");
+  await page.getByRole("button", { name: "Split, credit or wallet" }).click();
+  await page.getByRole("button", { name: "Fill" }).first().click();
+  await page.keyboard.press("F9");
+  await expect(page.getByRole("article", { name: /Invoice ACM\// })).toContainText("TAX INVOICE");
 });
 
 test("a customer exchanges a kurta: return to a credit note, then use it at billing", async ({ page }) => {
   await page.goto("/returns");
   await signIn(page);
   await expect(page.getByRole("heading", { level: 1, name: "Returns and exchanges" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.locator("header").getByRole("button", { name: "New return" }).click();
   const find = page.getByLabel("Invoice number or customer phone");
   await find.fill("ACM/26-27/000099");
   // An Enter pressed before the page is interactive is lost: press again until the bill opens (searching is idempotent)
@@ -68,7 +90,10 @@ test("a business buyer gets a B2B invoice with the salesperson, and the bill can
   await scan.fill("2000000000015");
   await scan.press("Enter");
   await page.getByLabel("Phone").fill("9123456780");
-  await page.getByLabel("GSTIN (business buyers)").fill("33aabcm1234d1z2");
+  await page.getByRole("button", { name: "Add name or GSTIN" }).click();
+  const buyer = page.getByRole("dialog", { name: "Customer details" });
+  await buyer.getByLabel("GSTIN (business buyers)").fill("33aabcm1234d1z2");
+  await buyer.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Salesperson and note" }).click();
   const details = page.getByRole("dialog", { name: "Sale details" });
   await details.getByLabel("Salesperson").selectOption({ label: "Ravi Kumar" });
@@ -80,7 +105,9 @@ test("a business buyer gets a B2B invoice with the salesperson, and the bill can
   await expect(preview).toContainText("GSTIN 33AABCM1234D1Z2");
   await expect(preview).toContainText("Served by Ravi Kumar");
   await preview.getByRole("button", { name: "Close" }).click();
-  await page.getByRole("button", { name: "Fill" }).first().click();
+  // The split payment fields still work: Fill puts the whole amount on UPI
+  await page.getByRole("button", { name: "Split, credit or wallet" }).click();
+  await page.getByRole("button", { name: "Fill" }).nth(1).click();
   await page.getByRole("button", { name: "Save & print" }).click();
   const invoice = page.getByRole("article", { name: /Invoice ACM\// });
   await expect(invoice).toContainText("GSTIN 33AABCM1234D1Z2");
@@ -89,7 +116,7 @@ test("a business buyer gets a B2B invoice with the salesperson, and the bill can
   await page.getByRole("menuitem", { name: "Duplicate bill" }).click();
   await expect(page.getByRole("status").filter({ hasText: "A copy of ACM/" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Items on this bill" })).toContainText("Cotton Kurta");
-  await expect(page.getByLabel("GSTIN (business buyers)")).toHaveValue("33AABCM1234D1Z2");
+  await expect(page.getByText("GSTIN 33AABCM1234D1Z2")).toBeVisible();
 });
 
 test("a customer pays back part of their credit", async ({ page }) => {

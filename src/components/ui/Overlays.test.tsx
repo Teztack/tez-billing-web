@@ -111,3 +111,21 @@ describe("toasts", () => {
     expect(screen.getByRole("status").textContent).toContain("Customer added");
   });
 });
+
+describe("toast actions", () => {
+  test("a toast can carry a link", () => {
+    function Saver() {
+      const toast = useToast();
+      return <Button onPress={() => toast("Bill saved", { action: { label: "Open", href: "/bills/b-1" } })}>Save</Button>;
+    }
+    render(
+      <ToastProvider>
+        <Saver />
+      </ToastProvider>,
+    );
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+    expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/bills/b-1");
+  });
+});

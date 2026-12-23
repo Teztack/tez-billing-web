@@ -1,9 +1,12 @@
 "use client";
 
 import type { AttributeDefinition } from "@/api/retail.types";
-import { inputClass } from "@/components/ui";
+import { Combobox, TextInput } from "@/components/ui";
 
-/* Style-level attributes (brand, category, season…) from the store's definitions: lists for enums, text otherwise. */
+/*
+  Style-level attributes (brand, category, season…) from the store's definitions: a searchable dropdown for lists,
+  a text box otherwise.
+*/
 
 export function AttributeFields({
   definitions,
@@ -17,26 +20,21 @@ export function AttributeFields({
   return (
     <fieldset className="grid gap-4 sm:grid-cols-2">
       <legend className="sr-only">Details</legend>
-      {definitions.map((d) => (
-        <label key={d.key} className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-fg">
-            {d.label}
-            {d.isRequired ? " *" : ""}
-          </span>
-          {d.type === "enum" ? (
-            <select value={values[d.key] ?? ""} onChange={(e) => onChange(d.key, e.target.value)} required={d.isRequired} className={inputClass}>
-              <option value="">—</option>
-              {d.options.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input value={values[d.key] ?? ""} onChange={(e) => onChange(d.key, e.target.value)} required={d.isRequired} className={inputClass} />
-          )}
-        </label>
-      ))}
+      {definitions.map((d) => {
+        const label = `${d.label}${d.isRequired ? " *" : ""}`;
+        return d.type === "enum" ? (
+          <Combobox
+            key={d.key}
+            label={label}
+            value={values[d.key] ?? ""}
+            options={d.options.map((o) => ({ value: o, label: o }))}
+            onChange={(v) => onChange(d.key, v)}
+            isRequired={d.isRequired}
+          />
+        ) : (
+          <TextInput key={d.key} label={label} value={values[d.key] ?? ""} onChange={(v) => onChange(d.key, v)} isRequired={d.isRequired} />
+        );
+      })}
     </fieldset>
   );
 }

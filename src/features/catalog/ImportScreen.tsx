@@ -5,7 +5,7 @@ import type { ImportResult } from "@/api/admin/retail-admin.api";
 import type { AttributeDefinition } from "@/api/retail.types";
 import { Download } from "@/assets/icons";
 import { Button, cx, ErrorState, FormSection, inputClass, Modal, Spinner, SuccessNotice, Table, TableCell, TableRow } from "@/components/ui";
-import { useAttributes, useImportCatalog } from "@/hooks/use-store-admin";
+import { useCatalogAttributes, useImportCatalog } from "@/hooks/use-store-admin";
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { rowsFromCsv, templateHeader, type ImportRow, type RowProblem } from "./import-rows";
 
@@ -127,7 +127,7 @@ function Actions({ flow, onClose }: { flow: ReturnType<typeof useImportFlow>; on
 }
 
 function ImportBody({ slug, onClose }: { slug: string; onClose: () => void }) {
-  const defs = useAttributes(slug);
+  const defs = useCatalogAttributes(slug);
   const flow = useImportFlow(slug, defs.data ?? []);
   const { parsed, check, done, run, problems } = flow;
   return (

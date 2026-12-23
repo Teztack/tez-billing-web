@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import type { Supplier } from "@/api/admin/purchases.api";
 import { PlusIcon, StockIcon } from "@/assets/icons";
-import { Button, EmptyState, ErrorState, FormSection, LinkButton, Modal, Segmented, Select, Spinner, TextInput, useToast } from "@/components/ui";
+import { Button, Combobox, EmptyState, ErrorState, FormSection, LinkButton, Modal, Segmented, Spinner, TextInput, useToast } from "@/components/ui";
 import { ItemSearch } from "@/features/shared/ItemSearch";
 import { useStoreSettings } from "@/hooks/use-billing";
 import { useCreatePurchase, useSuppliers } from "@/hooks/use-purchases";
@@ -13,6 +13,8 @@ import { formatInr } from "@/lib/retail";
 import { PAY_MODES, todayIso } from "./purchase-labels";
 import { addItem, preview, problemsOf, toPurchaseInput, type EntryHeader, type EntryLine } from "./purchase-entry-state";
 import { PurchaseLinesTable } from "./PurchaseLinesTable";
+import { SupplierFormDialog } from "./SupplierForm";
+import { lastUsed, remember } from "@/hooks/use-remembered";
 
 /*
   Enter a supplier's bill in a sheet over the purchase list: who and which bill, the items (scan or search),
@@ -22,17 +24,36 @@ import { PurchaseLinesTable } from "./PurchaseLinesTable";
 
 const SUPPLIER_PAGE = 100;
 
-function SupplierPicker({ suppliers, header, onChange }: { suppliers: Supplier[]; header: EntryHeader; onChange: (patch: Partial<EntryHeader>) => void }) {
+function SupplierPicker({
+  slug,
+  suppliers,
+  header,
+  onChange,
+}: {
+  slug: string;
+  suppliers: Supplier[];
+  header: EntryHeader;
+  onChange: (patch: Partial<EntryHeader>) => void;
+}) {
+  const [newName, setNewName] = useState<string | null>(null);
   return (
     <div className="grid gap-4 sm:grid-cols-3">
-      <Select label="Supplier" value={header.supplierId} onChange={(supplierId) => onChange({ supplierId })} isRequired>
-        <option value="">Choose…</option>
-        {suppliers.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
-        ))}
-      </Select>
+      <Combobox
+        label="Supplier"
+        value={header.supplierId}
+        options={suppliers.map((s) => ({ value: s.id, label: s.name, hint: s.gstin ?? s.phone ?? undefined }))}
+        onChange={(supplierId) => onChange({ supplierId })}
+        onCreate={setNewName}
+        createLabel="Add supplier"
+        isRequired
+      />
+      <SupplierFormDialog
+        slug={slug}
+        isOpen={newName !== null}
+        initialName={newName ?? ""}
+        onClose={() => setNewName(null)}
+        onCreated={(s) => onChange({ supplierId: s.id })}
+      />
       <TextInput label="Supplier's invoice number" value={header.invoiceNumber} onChange={(invoiceNumber) => onChange({ invoiceNumber })} isRequired />
       <TextInput label="Bill date" type="date" value={header.invoiceDate} onChange={(invoiceDate) => onChange({ invoiceDate })} isRequired />
     </div>
@@ -95,14 +116,18 @@ function PaymentFields({ header, onChange }: { header: EntryHeader; onChange: (p
   );
 }
 
+const LAST = "purchase.last";
+
 function useEntry(initialSupplierId: string) {
+  // A new purchase starts with the last supplier and payment mode used on this computer
+  const last = lastUsed<Partial<Pick<EntryHeader, "supplierId" | "payMode">>>(LAST, {});
   const [header, setHeader] = useState<EntryHeader>({
-    supplierId: initialSupplierId,
+    supplierId: initialSupplierId || (last.supplierId ?? ""),
     invoiceNumber: "",
     invoiceDate: todayIso(),
     otherCharges: "",
     paid: "",
-    payMode: "bank",
+    payMode: last.payMode ?? "bank",
     payReference: "",
     notes: "",
   });
@@ -131,7 +156,8 @@ function useSave(slug: string, entry: ReturnType<typeof useEntry>) {
       { input: toPurchaseInput(entry.header, entry.lines), idempotencyKey: key },
       {
         onSuccess: (p) => {
-          toast(`Purchase ${p.number} saved`);
+          remember(LAST, { supplierId: entry.header.supplierId, payMode: entry.header.payMode });
+          toast(`Purchase ${p.number} saved`, { action: { label: "Print labels", href: `/stock/labels?purchase=${p.id}` } });
           router.push(`/purchases/${p.id}`);
         },
       },
@@ -171,7 +197,7 @@ function EntryForm({ slug, suppliers, initialSupplierId, onClose }: { slug: stri
     <SheetFrame onClose={onClose} footer={<EntryFooter total={total} isSaving={create.isPending} onSave={save} onClose={onClose} />}>
       <div className="flex flex-col gap-8">
         <FormSection title="Supplier's bill">
-          <SupplierPicker suppliers={suppliers} header={entry.header} onChange={entry.patchHeader} />
+          <SupplierPicker slug={slug} suppliers={suppliers} header={entry.header} onChange={entry.patchHeader} />
         </FormSection>
         <FormSection title="Items" description="Scan each item's barcode or search by name, style code or SKU.">
           <ItemSearch slug={slug} onAdd={entry.add} />

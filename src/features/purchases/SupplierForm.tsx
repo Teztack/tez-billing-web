@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { Button, ErrorState, Modal, TextArea, TextInput, useToast } from "@/components/ui";
 import { useCreateSupplier } from "@/hooks/use-purchases";
 import { ApiError } from "@/lib/api-client";
@@ -113,13 +113,26 @@ function SupplierFields({
   );
 }
 
-export function SupplierFormDialog({ slug, isOpen, onClose }: { slug: string; isOpen: boolean; onClose: () => void }) {
+interface SupplierFormDialogProps {
+  slug: string;
+  isOpen: boolean;
+  onClose: () => void;
+  /** The name typed in a supplier picker ("Add “Erode Mills”"). */
+  initialName?: string;
+  /** Picked straight into the form that asked, instead of opening the new supplier's page. */
+  onCreated?: (supplier: { id: string; name: string }) => void;
+}
+
+export function SupplierFormDialog({ slug, isOpen, onClose, initialName, onCreated }: SupplierFormDialogProps) {
   const router = useRouter();
   const toast = useToast();
   const formId = useId();
   const create = useCreateSupplier(slug);
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [isTouched, setIsTouched] = useState(false);
+  useEffect(() => {
+    if (isOpen && initialName) setFields({ ...EMPTY, name: initialName });
+  }, [isOpen, initialName]);
   const set = (key: keyof Fields) => (value: string) => setFields((f) => ({ ...f, [key]: value }));
   const found = problems(fields);
   const shown = isTouched ? found : {};
@@ -132,8 +145,11 @@ export function SupplierFormDialog({ slug, isOpen, onClose }: { slug: string; is
       onSuccess: (supplier) => {
         setFields(EMPTY);
         setIsTouched(false);
-        toast("Supplier added");
-        router.push(`/suppliers/${supplier.id}`);
+        toast(`Supplier ${supplier.name} added`);
+        if (onCreated) {
+          onCreated(supplier);
+          onClose();
+        } else router.push(`/suppliers/${supplier.id}`);
       },
     });
   }

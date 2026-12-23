@@ -71,6 +71,9 @@ function useScrollLock() {
   }, []);
 }
 
+/** The first field in the body, so typing starts there (not on the Close button, which comes first). */
+const FIRST_FIELD = ["input:not([type=hidden]):not([type=file])", "select", "textarea"].map((f) => `[data-dialog-body] ${f}:not([disabled])`).join(", ");
+
 function useShowModal() {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -78,6 +81,7 @@ function useShowModal() {
     if (!el || el.open) return;
     if (typeof el.showModal === "function") el.showModal();
     else el.setAttribute("open", "");
+    el.querySelector<HTMLElement>(FIRST_FIELD)?.focus();
     return () => {
       if (typeof el.close === "function" && el.open) el.close();
     };
@@ -141,7 +145,10 @@ function Frame({ onClose, title, description, children, footer, size = "md", sid
         >
           <Header titleId={titleId} title={title} description={description} onClose={onClose} />
           {/* A card inside a dialog loses its frame: the dialog is the frame (no cards in cards) */}
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 [&_.tz-card]:border-0 [&_.tz-card]:bg-transparent [&_.tz-card]:p-0 [&_.tz-card]:shadow-none">
+          <div
+            data-dialog-body
+            className="min-h-0 flex-1 overflow-y-auto px-5 py-5 [&_.tz-card]:border-0 [&_.tz-card]:bg-transparent [&_.tz-card]:p-0 [&_.tz-card]:shadow-none"
+          >
             {children}
           </div>
           {footer ? <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3">{footer}</div> : null}

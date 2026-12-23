@@ -35,6 +35,8 @@ const { server } = await import("./msw");
 server.listen({ onUnhandledRequest: "error" });
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
+  window.localStorage.clear();
   server.resetHandlers();
 });
 afterAll(() => server.close());

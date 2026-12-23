@@ -24,3 +24,18 @@ tenant's pages can't be reached from another's host.
 
 `src/mocks/handlers.ts` (MSW) is the mock API for unit tests, `bun run dev:mock` and Playwright/Lighthouse
 (`src/mocks/server.ts` serves it on a port). Keep it in step with the API's `openapi.snapshot.json`.
+
+## Screens: dialogs, tables, tabs (ADR-0004)
+
+- Create and edit forms open in `Modal` (centred, or `side="right"` as a sheet for long forms), never stacked on
+  the page. A dialog's submit button sits in its `footer` with `form={formId}`; on success the dialog closes and
+  `useToast()` says what happened. Destructive actions confirm in `ConfirmDialog`.
+- A dialog a link can open uses the URL (`useUrlDialog("new")`, or a key in `useUrlState`): the old `/…/new`
+  routes redirect to `?new=1` on their list.
+- Lists are `Table`s with `TableLink` on the row's main cell (the whole row opens it), `Pagination` in the
+  table's `footer` (page in the URL), `TableSkeleton` while loading, and row actions in a `Menu`. Lists the API
+  sends whole are paged with `pageOfRows` (`lib/paging.ts`).
+- The parts of a page are `Tabs` (`?tab=`). Long forms inside a sheet use `FormSection`; a `Card` inside a dialog
+  drops its frame by itself.
+- Motion animates opacity and transform only (under 200 ms) and respects reduced motion (`StaffProviders`). Unit
+  tests skip animations and stand in for Next's router (`src/tests/setup.ts`).
