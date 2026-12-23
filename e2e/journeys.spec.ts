@@ -45,7 +45,11 @@ test("a best seller is one tap away, and the F9 key saves and prints", async ({ 
   await signIn(page);
   await expect(page.getByRole("heading", { level: 1, name: "New bill" })).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await page.getByRole("region", { name: "Quick add" }).getByRole("button", { name: "Add Cotton Kurta M Navy" }).click();
+  await page
+    .getByRole("region", { name: "Quick add" })
+    .getByRole("button", { name: /^Add Cotton Kurta/ })
+    .first()
+    .click();
   await expect(page.getByRole("table", { name: "Items on this bill" })).toContainText("Cotton Kurta");
   // Typing shows suggestions without pressing Enter
   const scan = page.getByLabel("Scan barcode or search item");
@@ -96,7 +100,10 @@ test("a business buyer gets a B2B invoice with the salesperson, and the bill can
   await buyer.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Salesperson and note" }).click();
   const details = page.getByRole("dialog", { name: "Sale details" });
-  await details.getByLabel("Salesperson").selectOption({ label: "Ravi Kumar" });
+  const person = details.getByRole("combobox", { name: "Salesperson" });
+  await person.click();
+  await person.fill("Ravi");
+  await person.press("Enter");
   await details.getByLabel("Note on the invoice").fill("Deliver on Monday");
   await details.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText("Served by Ravi Kumar")).toBeVisible();

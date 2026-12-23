@@ -198,7 +198,7 @@ export function Combobox(props: ComboboxProps) {
             value={combo.text ?? selected?.label ?? ""}
             placeholder={props.placeholder ?? "Type to search…"}
             onChange={(event) => combo.type(event.target.value)}
-            onFocus={() => combo.setText("")}
+            onClick={() => combo.isOpen || combo.setText("")}
             onBlur={() => combo.setText(null)}
             onKeyDown={combo.onKeyDown}
             className={cx(CONTROL, "min-h-11 pr-9")}

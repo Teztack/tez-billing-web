@@ -12,7 +12,7 @@ describe("Combobox", () => {
     const onChange = mock((_v: string) => undefined);
     render(<Combobox label="Supplier" value="" options={SUPPLIERS} onChange={onChange} />);
     const box = screen.getByRole("combobox", { name: "Supplier" });
-    fireEvent.focus(box);
+    fireEvent.click(box);
     fireEvent.change(box, { target: { value: "erode" } });
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Erode Mills"]);
     fireEvent.keyDown(box, { key: "Enter" });
@@ -23,7 +23,7 @@ describe("Combobox", () => {
     const onCreate = mock((_t: string) => undefined);
     render(<Combobox label="Supplier" value="" options={SUPPLIERS} onChange={() => undefined} onCreate={onCreate} createLabel="Add supplier" />);
     const box = screen.getByRole("combobox", { name: "Supplier" });
-    fireEvent.focus(box);
+    fireEvent.click(box);
     fireEvent.change(box, { target: { value: "33AAACT" } });
     expect(screen.getByRole("option", { name: /Tiruppur Knits/ })).toBeDefined();
     fireEvent.change(box, { target: { value: "Salem Looms" } });
