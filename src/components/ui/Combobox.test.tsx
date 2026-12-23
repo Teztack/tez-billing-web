@@ -31,3 +31,10 @@ describe("Combobox", () => {
     expect(onCreate).toHaveBeenCalledWith("Salem Looms");
   });
 });
+
+test("Escape with the list closed is left for the dialog around it", () => {
+  render(<Combobox label="Supplier" value="" options={SUPPLIERS} onChange={() => undefined} />);
+  const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  screen.getByRole("combobox", { name: "Supplier" }).dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
+});

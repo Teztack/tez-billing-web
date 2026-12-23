@@ -120,7 +120,8 @@ function useCombo(props: ComboboxProps) {
   }
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     const run = keys[event.key];
-    if (!run || (event.key === "Enter" && !isOpen)) return;
+    // Enter and Escape belong to the list only while it is open (Escape then closes the dialog around it)
+    if (!run || (!isOpen && (event.key === "Enter" || event.key === "Escape"))) return;
     event.preventDefault();
     run(event);
   }
