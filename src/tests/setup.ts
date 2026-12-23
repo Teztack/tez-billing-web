@@ -11,7 +11,23 @@ GlobalRegistrator.register({ url: "http://acme.localhost:3000" });
 Object.assign(globalThis, native);
 process.env.NEXT_PUBLIC_APP_URL ??= "http://localhost:3000";
 
-const { afterAll, afterEach } = await import("bun:test");
+// Motion: jump to the end of every animation (happy-dom's Web Animations reject when cancelled)
+const { MotionGlobalConfig } = await import("motion/react");
+MotionGlobalConfig.skipAnimations = true;
+
+const { afterAll, afterEach, mock } = await import("bun:test");
+
+// Next's router hooks outside a Next app: the URL is happy-dom's location, replace/push move it
+const navigation = await import("next/navigation");
+const go = (url: string) => window.history.replaceState(null, "", url);
+const router = { push: go, replace: go, back: () => undefined, forward: () => undefined, refresh: () => undefined, prefetch: () => undefined };
+await mock.module("next/navigation", () => ({
+  ...navigation,
+  useRouter: () => router,
+  usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
 const { cleanup } = await import("@testing-library/react");
 const { server } = await import("./msw");
 

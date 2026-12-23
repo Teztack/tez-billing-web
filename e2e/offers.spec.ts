@@ -15,9 +15,11 @@ test("the owner creates a buy 2 get 1 offer", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("table", { name: "Offers" })).toContainText("WELCOME10");
   await page.getByRole("button", { name: "New offer" }).click();
-  await page.getByLabel("Name").fill("Buy 2 get 1 free");
-  await page.getByLabel("Kind of offer").selectOption("buy_x_get_y");
-  await page.getByRole("button", { name: "Create offer" }).click();
+  const editor = page.getByRole("dialog", { name: "New offer" });
+  await editor.getByLabel("Name").fill("Buy 2 get 1 free");
+  await editor.getByLabel("Kind of offer").selectOption("buy_x_get_y");
+  await editor.getByRole("button", { name: "Create offer" }).click();
+  await expect(editor).toBeHidden();
   await expect(page.getByRole("table", { name: "Offers" })).toContainText("Buy 2 get 1 free");
 });
 
@@ -35,7 +37,8 @@ test("a coupon at the counter takes 10% off the bill; a wrong one is refused", a
   await page.getByLabel("Coupon code").fill("welcome10");
   await page.getByRole("button", { name: "Apply coupon" }).click();
   await expect(page.getByText(/Offer on the bill: Welcome 10%/)).toBeVisible();
-  const preview = page.getByRole("complementary", { name: "Invoice preview" });
+  await page.getByRole("button", { name: "Preview invoice" }).click();
+  const preview = page.getByRole("dialog", { name: "Invoice preview" });
   await expect(preview).toContainText("Discount (Welcome 10% · coupon WELCOME10)");
   // ₹1,299 less 10% rounded to the rupee
   await expect(preview).toContainText("₹1,169.00");

@@ -52,4 +52,4 @@ export const getCashDay = async (slug: string, date?: string) =>
 export const closeDay = async (slug: string, input: CloseInput) =>
   (await request<{ data: DayClose }>(apiPath(slug, "admin", "/cashbook/close"), { method: "POST", body: JSON.stringify(input) })).data;
 
-export const listCloses = (slug: string) => request<Paged<DayClose>>(apiPath(slug, "admin", "/cashbook/closes?pageSize=30"));
+export const listCloses = (slug: string, page = 1) => request<Paged<DayClose>>(apiPath(slug, "admin", `/cashbook/closes?page=${page}&pageSize=20`));

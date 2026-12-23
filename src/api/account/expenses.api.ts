@@ -29,8 +29,8 @@ export interface ExpenseInput {
 
 const PAGE_SIZE = 50;
 
-export const listExpenses = (slug: string, filter: { from?: string; to?: string; includeVoided?: boolean }) => {
-  const params = new URLSearchParams({ pageSize: String(PAGE_SIZE) });
+export const listExpenses = (slug: string, filter: { from?: string; to?: string; includeVoided?: boolean; page?: number }) => {
+  const params = new URLSearchParams({ page: String(filter.page ?? 1), pageSize: String(PAGE_SIZE) });
   if (filter.from) params.set("from", filter.from);
   if (filter.to) params.set("to", filter.to);
   if (filter.includeVoided) params.set("includeVoided", "true");

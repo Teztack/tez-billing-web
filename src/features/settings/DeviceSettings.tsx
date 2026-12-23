@@ -2,15 +2,31 @@
 
 import { useState } from "react";
 import type { Device } from "@/api/admin/devices.api";
-import { DeleteIcon, Smartphone } from "@/assets/icons";
-import { Badge, Button, Card, EmptyState, ErrorState, Spinner, Table, TableCell, TableRow, TextInput } from "@/components/ui";
+import { ArchiveRestore, DeleteIcon, Pencil, Smartphone } from "@/assets/icons";
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Menu,
+  Modal,
+  Spinner,
+  Table,
+  TableCell,
+  TableRow,
+  TextInput,
+  useToast,
+} from "@/components/ui";
 import { useDevices, useRenameDevice, useRevokeDevice } from "@/hooks/use-devices";
 import { ApiError } from "@/lib/api-client";
 
 /*
   Settings → Devices: the phones that bill offline. Each has its own invoice series (the store prefix + its
   code), so it can bill without internet. A phone appears once someone signs in on the Tezretail app.
-  Removing a lost or retired phone stops it syncing bills; its series stays reserved and it can be restored.
+  Removing a lost or retired phone stops it syncing bills (asked first); its series stays reserved and it can be
+  restored. Rename opens a dialog; the row's actions are in its menu.
 */
 
 const COLUMNS = [{ label: "Code" }, { label: "Name" }, { label: "Next invoice" }, { label: "Last synced" }, { label: "Actions", isLabelHidden: true }];
@@ -26,72 +42,86 @@ const whenText = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateSt
 export const nextInvoice = (d: Device) =>
   `${d.series.invoicePrefix}/${d.series.financialYear}/${String(d.series.nextSequence).padStart(SEQUENCE_DIGITS(d.series.invoicePrefix), "0")}`;
 
-function RenameCell({ slug, device }: { slug: string; device: Device }) {
+function RenameDialog({ slug, device, onClose }: { slug: string; device: Device; onClose: () => void }) {
   const rename = useRenameDevice(slug);
-  const [name, setName] = useState<string | null>(null);
-  if (name === null) {
-    return (
-      <div className="flex items-center gap-2">
-        <span>{device.name}</span>
-        <Button variant="ghost" size="sm" onPress={() => setName(device.name)}>
-          Rename
-        </Button>
-      </div>
-    );
-  }
+  const toast = useToast();
+  const [name, setName] = useState(device.name);
   const isValid = name.trim().length > 0 && name.length <= NAME_MAX;
   return (
-    <div className="flex items-end gap-2">
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={`Rename phone ${device.code}`}
+      size="sm"
+      footer={
+        <>
+          <Button variant="secondary" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button
+            isDisabled={!isValid}
+            isLoading={rename.isPending}
+            onPress={() =>
+              rename.mutate(
+                { id: device.id, name: name.trim() },
+                {
+                  onSuccess: () => {
+                    onClose();
+                    toast("Phone renamed");
+                  },
+                },
+              )
+            }
+          >
+            Save
+          </Button>
+        </>
+      }
+    >
       <TextInput label="Device name" value={name} onChange={setName} />
-      <Button
-        size="sm"
-        isDisabled={!isValid}
-        isLoading={rename.isPending}
-        onPress={() => rename.mutate({ id: device.id, name: name.trim() }, { onSuccess: () => setName(null) })}
-      >
-        Save
-      </Button>
-      <Button variant="ghost" size="sm" onPress={() => setName(null)}>
-        Cancel
-      </Button>
-    </div>
+    </Modal>
   );
 }
 
-function RevokeCell({ slug, device }: { slug: string; device: Device }) {
+function DeviceActions({ slug, device }: { slug: string; device: Device }) {
   const revoke = useRevokeDevice(slug);
-  const [isConfirming, setIsConfirming] = useState(false);
-  if (device.isRevoked) {
-    return (
-      <Button variant="secondary" size="sm" isLoading={revoke.isPending} onPress={() => revoke.mutate({ id: device.id, isRevoked: false })}>
-        Restore
-      </Button>
-    );
-  }
-  if (!isConfirming) {
-    return (
-      <Button variant="ghost" size="sm" icon={DeleteIcon} onPress={() => setIsConfirming(true)}>
-        Remove
-      </Button>
-    );
-  }
+  const toast = useToast();
+  const [open, setOpen] = useState<"rename" | "remove" | null>(null);
+  const restore = () => revoke.mutate({ id: device.id, isRevoked: false }, { onSuccess: () => toast("Phone restored") });
   return (
-    <div role="alert" className="flex flex-col gap-2">
-      <p className="text-xs text-danger">Bills it hasn’t synced yet will be refused.</p>
-      <div className="flex gap-2">
-        <Button variant="secondary" size="sm" onPress={() => setIsConfirming(false)}>
-          Keep
-        </Button>
-        <Button
-          variant="danger"
-          size="sm"
-          isLoading={revoke.isPending}
-          onPress={() => revoke.mutate({ id: device.id, isRevoked: true }, { onSuccess: () => setIsConfirming(false) })}
-        >
-          Remove
-        </Button>
-      </div>
-    </div>
+    <>
+      <Menu
+        label={`Actions for ${device.name}`}
+        items={[
+          { label: "Rename", icon: Pencil, onSelect: () => setOpen("rename") },
+          device.isRevoked
+            ? { label: "Restore", icon: ArchiveRestore, onSelect: restore }
+            : { label: "Remove", icon: DeleteIcon, isDanger: true, onSelect: () => setOpen("remove") },
+        ]}
+      />
+      {open === "rename" ? <RenameDialog slug={slug} device={device} onClose={() => setOpen(null)} /> : null}
+      <ConfirmDialog
+        isOpen={open === "remove"}
+        onClose={() => setOpen(null)}
+        title={`Remove ${device.name}?`}
+        description="Bills it hasn’t synced yet will be refused. Its invoice series stays reserved, and you can restore it."
+        confirmLabel="Remove"
+        cancelLabel="Keep"
+        isLoading={revoke.isPending}
+        error={revoke.error?.message}
+        onConfirm={() =>
+          revoke.mutate(
+            { id: device.id, isRevoked: true },
+            {
+              onSuccess: () => {
+                setOpen(null);
+                toast("Phone removed");
+              },
+            },
+          )
+        }
+      />
+    </>
   );
 }
 
@@ -102,13 +132,13 @@ function DeviceRows({ slug, devices }: { slug: string; devices: Device[] }) {
         <TableRow key={d.id}>
           <TableCell className="font-semibold tabular-nums">{d.code}</TableCell>
           <TableCell>
-            <RenameCell slug={slug} device={d} />
+            <span className="mr-2">{d.name}</span>
             {d.isRevoked ? <Badge tone="warning">Removed</Badge> : null}
           </TableCell>
           <TableCell className="tabular-nums">{nextInvoice(d)}</TableCell>
           <TableCell isMuted>{whenText(d.lastSeenAt)}</TableCell>
-          <TableCell>
-            <RevokeCell slug={slug} device={d} />
+          <TableCell className="py-2 text-right">
+            <DeviceActions slug={slug} device={d} />
           </TableCell>
         </TableRow>
       ))}

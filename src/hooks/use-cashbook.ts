@@ -14,7 +14,7 @@ function useRefresh(slug: string) {
   return () => Promise.all([EXPENSES, CASHBOOK].map((key) => client.invalidateQueries({ queryKey: [key, slug] })));
 }
 
-export const useExpenses = (slug: string, filter: { from?: string; to?: string; includeVoided?: boolean }) =>
+export const useExpenses = (slug: string, filter: { from?: string; to?: string; includeVoided?: boolean; page?: number }) =>
   useQuery({ queryKey: [EXPENSES, slug, filter], queryFn: () => listExpenses(slug, filter), placeholderData: keepPreviousData });
 
 export function useAddExpense(slug: string) {
@@ -29,7 +29,8 @@ export function useVoidExpense(slug: string) {
 
 export const useCashDay = (slug: string, date: string) => useQuery({ queryKey: [CASHBOOK, slug, "day", date], queryFn: () => getCashDay(slug, date) });
 
-export const useCloses = (slug: string) => useQuery({ queryKey: [CASHBOOK, slug, "closes"], queryFn: () => listCloses(slug) });
+export const useCloses = (slug: string, page = 1) =>
+  useQuery({ queryKey: [CASHBOOK, slug, "closes", page], queryFn: () => listCloses(slug, page), placeholderData: keepPreviousData });
 
 export function useCloseDay(slug: string) {
   const refresh = useRefresh(slug);

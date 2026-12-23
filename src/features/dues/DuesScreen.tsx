@@ -1,18 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import type { ReactNode } from "react";
 import type { CustomerDue, DuesSummary, OpenCreditNote, SupplierBillDue } from "@/api/admin/dues.api";
 import { ReturnsIcon, SuppliersIcon, Users, WalletIcon } from "@/assets/icons";
-import { EmptyState, ErrorState, PageHeader, Segmented, Spinner, StatTile, Table, TableCell, TableRow } from "@/components/ui";
+import { EmptyState, ErrorState, PageHeader, Pagination, Skeleton, StatTile, Table, TableCell, TableRow, TableSkeleton, Tabs } from "@/components/ui";
 import { useCustomerDues, useDuesSummary, useOpenCreditNotes, useSupplierDues } from "@/hooks/use-dues";
+import { useUrlState } from "@/hooks/use-url-state";
 import { ApiError } from "@/lib/api-client";
+import { pageOfRows } from "@/lib/paging";
 import { formatInr } from "@/lib/retail";
 import { dateText, dueText, owedText } from "./dues-labels";
 
 /*
   Dues: money customers owe the store (who to chase first), money the store owes suppliers (which bills
-  to pay first) and credit-note balances customers can still spend — with how old each amount is.
+  to pay first) and credit-note balances customers can still spend — with how old each amount is. Each is a
+  tab with a paged table; the tab and page live in the URL.
 */
 
 type View = "customers" | "suppliers" | "credit-notes";
@@ -22,6 +25,9 @@ const VIEWS: Array<{ value: View; label: string }> = [
   { value: "suppliers", label: "Bills to pay" },
   { value: "credit-notes", label: "Open credit notes" },
 ];
+const DEFAULTS = { tab: "customers", page: "1" };
+
+type Paged = { page: number; onPage: (p: number) => void };
 
 const linkClass = "font-medium text-fg underline-offset-4 hover:underline";
 const AGE_COLUMNS = [
@@ -65,10 +71,11 @@ function Tiles({ summary }: { summary: DuesSummary }) {
   );
 }
 
-function CustomerRows({ rows }: { rows: CustomerDue[] }) {
-  if (rows.length === 0) return <EmptyState title="Nobody owes you money" icon={WalletIcon} />;
+function CustomerRows({ rows: all, page, onPage }: { rows: CustomerDue[] } & Paged) {
+  if (all.length === 0) return <EmptyState title="Nobody owes you money" icon={WalletIcon} />;
+  const { rows, info } = pageOfRows(all, page);
   return (
-    <Table caption="Customers who owe, longest-owed first" columns={AGE_COLUMNS}>
+    <Table caption="Customers who owe, longest-owed first" columns={AGE_COLUMNS} footer={<Pagination label="Customers who owe" info={info} onPage={onPage} />}>
       {rows.map((r) => (
         <TableRow key={r.customerId}>
           <TableCell>
@@ -95,10 +102,11 @@ function CustomerRows({ rows }: { rows: CustomerDue[] }) {
   );
 }
 
-function BillRows({ rows }: { rows: SupplierBillDue[] }) {
-  if (rows.length === 0) return <EmptyState title="No unpaid supplier bills" icon={SuppliersIcon} />;
+function BillRows({ rows: all, page, onPage }: { rows: SupplierBillDue[] } & Paged) {
+  if (all.length === 0) return <EmptyState title="No unpaid supplier bills" icon={SuppliersIcon} />;
+  const { rows, info } = pageOfRows(all, page);
   return (
-    <Table caption="Unpaid supplier bills, most overdue first" columns={BILL_COLUMNS}>
+    <Table caption="Unpaid supplier bills, most overdue first" columns={BILL_COLUMNS} footer={<Pagination label="Unpaid bills" info={info} onPage={onPage} />}>
       {rows.map((r) => (
         <TableRow key={r.purchaseId}>
           <TableCell>
@@ -123,10 +131,15 @@ function BillRows({ rows }: { rows: SupplierBillDue[] }) {
   );
 }
 
-function NoteRows({ rows }: { rows: OpenCreditNote[] }) {
-  if (rows.length === 0) return <EmptyState title="No credit notes with a balance" icon={ReturnsIcon} />;
+function NoteRows({ rows: all, page, onPage }: { rows: OpenCreditNote[] } & Paged) {
+  if (all.length === 0) return <EmptyState title="No credit notes with a balance" icon={ReturnsIcon} />;
+  const { rows, info } = pageOfRows(all, page);
   return (
-    <Table caption="Credit notes customers can still spend" columns={NOTE_COLUMNS}>
+    <Table
+      caption="Credit notes customers can still spend"
+      columns={NOTE_COLUMNS}
+      footer={<Pagination label="Open credit notes" info={info} onPage={onPage} />}
+    >
       {rows.map((n) => (
         <TableRow key={n.id}>
           <TableCell className="font-medium">{n.number}</TableCell>
@@ -147,33 +160,69 @@ function NoteRows({ rows }: { rows: OpenCreditNote[] }) {
   );
 }
 
-function Loading<T>({ query, children }: { query: { isPending: boolean; error: Error | null; data?: T }; children: (data: T) => React.ReactNode }) {
-  if (query.isPending) return <Spinner label="Loading" />;
+function Loading<T>({
+  query,
+  loading,
+  children,
+}: {
+  query: { isPending: boolean; error: Error | null; data?: T };
+  loading: ReactNode;
+  children: (data: T) => ReactNode;
+}) {
+  if (query.isPending) return <>{loading}</>;
   if (query.error || query.data === undefined) {
     return <ErrorState message={query.error?.message ?? "Not found"} requestId={query.error instanceof ApiError ? query.error.requestId : undefined} />;
   }
   return <>{children(query.data)}</>;
 }
 
-function ViewBody({ slug, view }: { slug: string; view: View }) {
+function ViewBody({ slug, view, page, onPage }: { slug: string; view: View } & Paged) {
   const customers = useCustomerDues(slug);
   const bills = useSupplierDues(slug);
   const notes = useOpenCreditNotes(slug);
-  if (view === "customers") return <Loading query={customers}>{(rows) => <CustomerRows rows={rows} />}</Loading>;
-  if (view === "suppliers") return <Loading query={bills}>{(rows) => <BillRows rows={rows} />}</Loading>;
-  return <Loading query={notes}>{(rows) => <NoteRows rows={rows} />}</Loading>;
+  if (view === "customers") {
+    return (
+      <Loading query={customers} loading={<TableSkeleton caption="Customers who owe" columns={AGE_COLUMNS} />}>
+        {(rows) => <CustomerRows rows={rows} page={page} onPage={onPage} />}
+      </Loading>
+    );
+  }
+  if (view === "suppliers") {
+    return (
+      <Loading query={bills} loading={<TableSkeleton caption="Unpaid supplier bills" columns={BILL_COLUMNS} />}>
+        {(rows) => <BillRows rows={rows} page={page} onPage={onPage} />}
+      </Loading>
+    );
+  }
+  return (
+    <Loading query={notes} loading={<TableSkeleton caption="Open credit notes" columns={NOTE_COLUMNS} />}>
+      {(rows) => <NoteRows rows={rows} page={page} onPage={onPage} />}
+    </Loading>
+  );
 }
+
+const TILES_LOADING = (
+  <div className="grid gap-4 md:grid-cols-3" aria-busy="true">
+    {[0, 1, 2].map((i) => (
+      <Skeleton key={i} className="h-28 rounded-card" />
+    ))}
+  </div>
+);
 
 export function DuesScreen({ slug }: { slug: string }) {
   const summary = useDuesSummary(slug);
-  const [view, setView] = useState<View>("customers");
+  const url = useUrlState(DEFAULTS);
+  const view: View = VIEWS.find((v) => v.value === url.get("tab"))?.value ?? "customers";
+  const page = Math.max(1, Number(url.get("page")) || 1);
   return (
     <div>
       <PageHeader title="Dues" description="What customers owe you, what you owe suppliers, and how long it has been." />
-      <div className="flex flex-col gap-8">
-        <Loading query={summary}>{(data) => <Tiles summary={data} />}</Loading>
-        <Segmented label="Show" options={VIEWS} value={view} onChange={setView} />
-        <ViewBody slug={slug} view={view} />
+      <div className="flex flex-col gap-6">
+        <Loading query={summary} loading={TILES_LOADING}>
+          {(data) => <Tiles summary={data} />}
+        </Loading>
+        <Tabs label="Dues" current={view} tabs={VIEWS.map((v) => ({ key: v.value, label: v.label, href: `?tab=${v.value}` }))} />
+        <ViewBody slug={slug} view={view} page={page} onPage={(p) => url.set({ page: String(p) })} />
       </div>
     </div>
   );

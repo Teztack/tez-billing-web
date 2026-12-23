@@ -1,19 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { DebitNote, Purchase } from "@/api/admin/purchases.api";
-import { BarcodeIcon, DeleteIcon } from "@/assets/icons";
-import { Button, Card, ErrorState, LinkButton, PageHeader, SectionHeader, Spinner, StatusBadge, Table, TableCell, TableRow, TextInput } from "@/components/ui";
+import { BarcodeIcon, DeleteIcon, ReturnsIcon } from "@/assets/icons";
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  ErrorState,
+  LinkButton,
+  Menu,
+  PageHeader,
+  SectionHeader,
+  Spinner,
+  StatusBadge,
+  Table,
+  TableCell,
+  TableRow,
+  TextInput,
+  useToast,
+  type MenuItem,
+} from "@/components/ui";
 import { useCancelPurchase, useDebitNotes, usePurchase } from "@/hooks/use-purchases";
 import { ApiError } from "@/lib/api-client";
 import { formatInr, formatPercent } from "@/lib/retail";
 import { dateText } from "./purchase-labels";
-import { ReturnGoods } from "./ReturnGoods";
+import { returnableLines, ReturnGoodsDialog } from "./ReturnGoods";
 
 /*
-  One purchase: the supplier's bill as entered (lines with landed cost and GST), its totals, goods
-  returned against it, and — while nothing was returned — cancelling it with a reason.
+  One purchase: the supplier's bill as entered (lines with landed cost and GST), its totals and goods returned
+  against it. "Return goods" opens a dialog; cancelling (only while nothing was returned) is in the more menu
+  and asks for a reason first.
 */
 
 const MIN_REASON = 3;
@@ -124,44 +142,64 @@ function Returns({ notes }: { notes: DebitNote[] }) {
   );
 }
 
-function CancelPurchase({ slug, id }: { slug: string; id: string }) {
+function CancelDialog({ slug, id, isOpen, onClose }: { slug: string; id: string; isOpen: boolean; onClose: () => void }) {
   const cancel = useCancelPurchase(slug, id);
+  const toast = useToast();
   const [reason, setReason] = useState("");
   return (
-    <Card
-      as="section"
-      title="Cancel this purchase"
+    <ConfirmDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Cancel this purchase?"
       description="Entered by mistake? Stock, costs and the supplier's balance are put back. The entry stays, marked cancelled."
+      confirmLabel={cancel.isPending ? "Cancelling…" : "Cancel purchase"}
+      cancelLabel="Keep it"
+      isConfirmDisabled={reason.trim().length < MIN_REASON}
+      isLoading={cancel.isPending}
+      error={cancel.error?.message}
+      onConfirm={() =>
+        cancel.mutate(reason.trim(), {
+          onSuccess: () => {
+            onClose();
+            toast("Purchase cancelled");
+          },
+        })
+      }
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-        <TextInput className="flex-1" label="Reason for cancelling" value={reason} onChange={setReason} error={cancel.error?.message} />
-        <Button
-          variant="danger"
-          icon={DeleteIcon}
-          isDisabled={reason.trim().length < MIN_REASON}
-          isLoading={cancel.isPending}
-          onPress={() => cancel.mutate(reason.trim())}
-        >
-          {cancel.isPending ? "Cancelling…" : "Cancel purchase"}
-        </Button>
-      </div>
-    </Card>
+      <TextInput label="Reason for cancelling" value={reason} onChange={setReason} />
+    </ConfirmDialog>
   );
 }
 
-function Header({ purchase }: { purchase: Purchase }) {
+type Open = "return" | "cancel" | null;
+
+/** Labels, return and cancel: only on a saved purchase; cancelling only while nothing has gone back. */
+function Actions({ purchase, notes, onOpen }: { purchase: Purchase; notes: DebitNote[] | undefined; onOpen: (o: Open) => void }) {
+  if (purchase.status !== "final") return null;
+  const canCancel = notes !== undefined && notes.length === 0;
+  const more: MenuItem[] = canCancel ? [{ label: "Cancel purchase", icon: DeleteIcon, isDanger: true, onSelect: () => onOpen("cancel") }] : [];
+  return (
+    <>
+      <LinkButton href={`/stock/labels?purchase=${purchase.id}`} variant="secondary" icon={BarcodeIcon}>
+        Print labels
+      </LinkButton>
+      {returnableLines(purchase).length > 0 ? (
+        <Button variant="secondary" icon={ReturnsIcon} onPress={() => onOpen("return")}>
+          Return goods
+        </Button>
+      ) : null}
+      {more.length > 0 ? <Menu label="More actions for this purchase" items={more} /> : null}
+    </>
+  );
+}
+
+function Header({ purchase, actions }: { purchase: Purchase; actions: ReactNode }) {
   const isFinal = purchase.status === "final";
   return (
     <PageHeader
       title={purchase.number}
       back={{ href: "/purchases", label: "Purchases" }}
-      actions={
-        isFinal ? (
-          <LinkButton href={`/stock/labels?purchase=${purchase.id}`} variant="secondary" icon={BarcodeIcon}>
-            Print labels
-          </LinkButton>
-        ) : undefined
-      }
+      actions={actions}
       description={
         <span className="flex flex-wrap items-center gap-2">
           <StatusBadge status={isFinal ? "active" : "closed"} label={isFinal ? "Saved" : "Cancelled"} />
@@ -175,34 +213,30 @@ function Header({ purchase }: { purchase: Purchase }) {
   );
 }
 
-/** Return and cancel: only on a saved purchase; cancelling only while nothing has gone back. */
-function Actions({ slug, purchase, notes }: { slug: string; purchase: Purchase; notes: DebitNote[] | undefined }) {
-  if (purchase.status !== "final") return null;
-  return (
-    <>
-      <ReturnGoods slug={slug} purchase={purchase} />
-      {notes && notes.length === 0 ? <CancelPurchase slug={slug} id={purchase.id} /> : null}
-    </>
-  );
-}
-
 export function PurchaseDetail({ slug, id }: { slug: string; id: string }) {
   const { data, error, isPending } = usePurchase(slug, id);
   const notes = useDebitNotes(slug, id);
+  const [open, setOpen] = useState<Open>(null);
+  const close = () => setOpen(null);
   if (isPending) return <Spinner label="Loading the purchase" />;
   if (error) return <ErrorState message={error.message} requestId={error instanceof ApiError ? error.requestId : undefined} />;
   return (
     <div>
-      <Header purchase={data} />
-      <div className="flex flex-col gap-10">
+      <Header purchase={data} actions={<Actions purchase={data} notes={notes.data} onOpen={setOpen} />} />
+      <div className="flex flex-col gap-8">
         {data.cancelReason ? <ErrorState message={`Cancelled: ${data.cancelReason}`} /> : null}
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <Lines purchase={data} />
           <TotalsCard purchase={data} />
         </div>
         <Returns notes={notes.data ?? []} />
-        <Actions slug={slug} purchase={data} notes={notes.data} />
       </div>
+      {data.status === "final" ? (
+        <>
+          <ReturnGoodsDialog slug={slug} purchase={data} isOpen={open === "return"} onClose={close} />
+          <CancelDialog slug={slug} id={data.id} isOpen={open === "cancel"} onClose={close} />
+        </>
+      ) : null}
     </div>
   );
 }

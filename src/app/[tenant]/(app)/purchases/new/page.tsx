@@ -1,14 +1,7 @@
-import type { Metadata } from "next";
-import { PurchaseEntry } from "@/features/purchases/PurchaseEntry";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "New purchase", robots: { index: false } };
-
-interface Props {
-  params: Promise<{ tenant: string }>;
-  searchParams: Promise<{ supplier?: string }>;
-}
-
-export default async function NewPurchasePage({ params, searchParams }: Props) {
-  const [{ tenant }, { supplier }] = await Promise.all([params, searchParams]);
-  return <PurchaseEntry slug={tenant} initialSupplierId={supplier ?? ""} />;
+/* A new purchase is a sheet over the purchase list now (ADR-0004); old links open it there. */
+export default async function NewPurchasePage({ searchParams }: { searchParams: Promise<{ supplier?: string }> }) {
+  const { supplier } = await searchParams;
+  redirect(supplier ? `/purchases?new=1&supplier=${encodeURIComponent(supplier)}` : "/purchases?new=1");
 }

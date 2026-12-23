@@ -2,19 +2,36 @@
 
 import { useState } from "react";
 import type { CashDay, DayClose } from "@/api/admin/cashbook.api";
-import { AlertIcon, DayCloseIcon } from "@/assets/icons";
-import { Card, EmptyState, ErrorState, PageHeader, SectionHeader, Spinner, Table, TableCell, TableRow, TextInput } from "@/components/ui";
+import { AlertIcon, DayCloseIcon, Lock } from "@/assets/icons";
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  Pagination,
+  Spinner,
+  Table,
+  TableCell,
+  TableRow,
+  TableSkeleton,
+  Tabs,
+  TextInput,
+} from "@/components/ui";
 import { useCashDay, useCloses } from "@/hooks/use-cashbook";
 import { ApiError } from "@/lib/api-client";
 import { formatInr } from "@/lib/retail";
 import { dateText, modeLabel, todayIso } from "./cashbook-labels";
-import { CloseDayForm, differenceText } from "./CloseDayForm";
+import { useUrlState } from "@/hooks/use-url-state";
+import { CloseDayDialog, differenceText } from "./CloseDayForm";
 
 /*
-  Day close: what the cash drawer should hold for a day — opening cash, cash in, cash out — the day's
-  sales by payment mode, and either the form to close it or how it was closed. Recent closes below.
+  Day close, in two tabs. "The day": what the cash drawer should hold — opening cash, cash in, cash out — the
+  day's sales by payment mode, and how it was closed; "Close the day" opens a dialog. "Recent closes": a paged
+  table. The tab, day and page live in the URL.
 */
 
+const DEFAULTS = { tab: "day", date: "", page: "1" };
 const CLOSE_COLUMNS = [
   { label: "Day" },
   { label: "Expected", isNumeric: true },
@@ -90,57 +107,87 @@ function Closed({ close, late }: { close: DayClose; late: CashDay["lateBills"] }
   );
 }
 
-function RecentCloses({ slug }: { slug: string }) {
-  const { data } = useCloses(slug);
-  if (!data || data.data.length === 0) return null;
+function RecentCloses({ slug, page, onPage }: { slug: string; page: number; onPage: (p: number) => void }) {
+  const { data, error, isPending } = useCloses(slug, page);
+  if (isPending) return <TableSkeleton caption="Recent closes" columns={CLOSE_COLUMNS} />;
+  if (error) return <ErrorState message={error.message} requestId={error instanceof ApiError ? error.requestId : undefined} />;
+  if (data.data.length === 0) return <EmptyState title="No day closed yet" icon={DayCloseIcon} />;
   return (
-    <section aria-labelledby="closes-heading">
-      <SectionHeader id="closes-heading" title="Recent closes" />
-      <Table caption="Recent closes" columns={CLOSE_COLUMNS}>
-        {data.data.map((c) => (
-          <TableRow key={c.id}>
-            <TableCell className="whitespace-nowrap font-medium">{dateText(c.date)}</TableCell>
-            <TableCell isNumeric>{formatInr(c.expectedCashMinor)}</TableCell>
-            <TableCell isNumeric>{formatInr(c.countedCashMinor)}</TableCell>
-            <TableCell className={c.differenceMinor === 0 ? "text-muted" : "font-semibold"}>{differenceText(c.differenceMinor)}</TableCell>
-            <TableCell isNumeric isMuted>
-              {formatInr(c.closingCashMinor)}
-            </TableCell>
-          </TableRow>
-        ))}
-      </Table>
-    </section>
+    <Table caption="Recent closes" columns={CLOSE_COLUMNS} footer={<Pagination label="Recent closes" info={data.page} onPage={onPage} />}>
+      {data.data.map((c) => (
+        <TableRow key={c.id}>
+          <TableCell className="whitespace-nowrap font-medium">{dateText(c.date)}</TableCell>
+          <TableCell isNumeric>{formatInr(c.expectedCashMinor)}</TableCell>
+          <TableCell isNumeric>{formatInr(c.countedCashMinor)}</TableCell>
+          <TableCell className={c.differenceMinor === 0 ? "text-muted" : "font-semibold"}>{differenceText(c.differenceMinor)}</TableCell>
+          <TableCell isNumeric isMuted>
+            {formatInr(c.closingCashMinor)}
+          </TableCell>
+        </TableRow>
+      ))}
+    </Table>
   );
 }
 
 function DayBody({ slug, date }: { slug: string; date: string }) {
   const { data, error, isPending } = useCashDay(slug, date);
+  const [isClosing, setIsClosing] = useState(false);
   if (isPending) return <Spinner label="Working out the day's cash" />;
   if (error) return <ErrorState message={error.message} requestId={error instanceof ApiError ? error.requestId : undefined} />;
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
+      {data.close ? null : (
+        <div className="flex flex-col items-start gap-3 rounded-card border border-line bg-surface-raised p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted">
+            Expected in the drawer <span className="text-base font-semibold text-fg tabular-nums">{formatInr(data.expectedCashMinor)}</span>. Count it and close
+            the day.
+          </p>
+          <Button icon={Lock} onPress={() => setIsClosing(true)}>
+            Close the day
+          </Button>
+        </div>
+      )}
+      <div className="grid gap-6 lg:grid-cols-3">
         <Drawer day={data} />
         <SalesByMode day={data} />
+        {data.close ? <Closed close={data.close} late={data.lateBills} /> : null}
       </div>
-      {data.close ? <Closed close={data.close} late={data.lateBills} /> : <CloseDayForm key={data.date} slug={slug} day={data} />}
+      {data.close ? null : <CloseDayDialog key={data.date} slug={slug} day={data} isOpen={isClosing} onClose={() => setIsClosing(false)} />}
     </div>
   );
 }
 
 export function DayCloseScreen({ slug }: { slug: string }) {
-  const [date, setDate] = useState(todayIso);
+  const url = useUrlState(DEFAULTS);
+  const tab = url.get("tab") === "closes" ? "closes" : "day";
+  const date = url.get("date") || todayIso();
+  const page = Math.max(1, Number(url.get("page")) || 1);
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Day close"
         description="Count the cash drawer at the end of the day against what the books say."
-        actions={<TextInput label="Day" type="date" value={date} onChange={(next) => next && setDate(next)} className="w-44" />}
+        actions={
+          tab === "day" ? (
+            <TextInput label="Day" type="date" value={date} onChange={(next) => next && url.set({ date: next === todayIso() ? "" : next })} className="w-44" />
+          ) : undefined
+        }
       />
-      <div className="flex flex-col gap-10">
-        {date > todayIso() ? <EmptyState title="That day has not started yet" icon={DayCloseIcon} /> : <DayBody slug={slug} date={date} />}
-        <RecentCloses slug={slug} />
-      </div>
+      <Tabs
+        label="Day close"
+        current={tab}
+        tabs={[
+          { key: "day", label: "The day", href: "?tab=day" },
+          { key: "closes", label: "Recent closes", href: "?tab=closes" },
+        ]}
+      />
+      {tab === "closes" ? (
+        <RecentCloses slug={slug} page={page} onPage={(p) => url.set({ page: String(p) })} />
+      ) : date > todayIso() ? (
+        <EmptyState title="That day has not started yet" icon={DayCloseIcon} />
+      ) : (
+        <DayBody slug={slug} date={date} />
+      )}
     </div>
   );
 }

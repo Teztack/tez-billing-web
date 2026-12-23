@@ -28,11 +28,13 @@ describe("SupportCenter", () => {
     await waitFor(() => expect(screen.getByText("Notice: Maintenance")).toBeDefined());
     expect(screen.getByRole("link", { name: "Export fails" }).getAttribute("href")).toBe("/support/t-1");
 
+    fireEvent.click(screen.getByRole("button", { name: "Ask for help" }));
     fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Login is slow" } });
     fireEvent.change(screen.getByLabelText("What happened?"), { target: { value: "Takes 10 seconds" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(screen.getByText("Sent. We'll answer here and by email.")).toBeDefined());
-    expect(sent).toEqual({ subject: "Login is slow", body: "Takes 10 seconds" });
+    // The Send button sits in the dialog footer (form=…), which happy-dom does not follow: submit the form itself
+    fireEvent.submit(screen.getByRole("form", { name: "Ask for help" }));
+    await waitFor(() => expect(sent).toEqual({ subject: "Login is slow", body: "Takes 10 seconds" }));
+    await waitFor(() => expect(document.querySelector("dialog")).toBeNull());
   });
 
   test("no tickets yet; errors show the request id", async () => {

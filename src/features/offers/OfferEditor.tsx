@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import type { Offer } from "@/api/admin/offers.api";
-import { Button, Card, ErrorState, Segmented, Select, TextInput } from "@/components/ui";
+import { Button, ErrorState, Modal, Segmented, Select, TextInput, useToast } from "@/components/ui";
 import { useCreateOffer, useUpdateOffer } from "@/hooks/use-offers";
 import { ApiError } from "@/lib/api-client";
 import { emptyOfferForm, formOf, KIND_LABEL, toOfferInput, type AppliesTo, type OfferForm, type OfferKind } from "./offer-form";
 
 /*
   Create or change an offer: what it gives, which items, when, and (optionally) a coupon code. The fields
-  shown follow the kind of offer. Saving checks the form first and says what is missing.
+  shown follow the kind of offer. Saving checks the form first and says what is missing. A dialog on Offers.
 */
 
 type Set = (patch: Partial<OfferForm>) => void;
@@ -85,6 +85,7 @@ function TargetFields({ form, set }: { form: OfferForm; set: Set }) {
 }
 
 export function OfferEditor({ slug, offer, today, onDone }: { slug: string; offer: Offer | null; today: string; onDone: () => void }) {
+  const toast = useToast();
   const [form, setForm] = useState<OfferForm>(() => (offer ? formOf(offer) : emptyOfferForm(today)));
   const [problem, setProblem] = useState<string | null>(null);
   const create = useCreateOffer(slug);
@@ -97,15 +98,31 @@ export function OfferEditor({ slug, offer, today, onDone }: { slug: string; offe
     const result = toOfferInput(form);
     if ("error" in result) return setProblem(result.error);
     setProblem(null);
-    if (offer) update.mutate({ id: offer.id, input: result.value }, { onSuccess: onDone });
-    else create.mutate(result.value, { onSuccess: onDone });
+    const done = (message: string) => () => {
+      onDone();
+      toast(message);
+    };
+    if (offer) update.mutate({ id: offer.id, input: result.value }, { onSuccess: done("Offer saved") });
+    else create.mutate(result.value, { onSuccess: done("Offer created") });
   }
 
   return (
-    <Card
-      as="section"
+    <Modal
+      isOpen
+      onClose={onDone}
       title={offer ? `Change “${offer.name}”` : "New offer"}
       description="Applies by itself at the counter for its dates — or only with a coupon code."
+      size="lg"
+      footer={
+        <>
+          <Button variant="secondary" onPress={onDone}>
+            Cancel
+          </Button>
+          <Button isLoading={saving.isPending} onPress={save}>
+            {saving.isPending ? "Saving…" : offer ? "Save changes" : "Create offer"}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-5">
         <TextInput label="Name" value={form.name} onChange={(name) => set({ name })} placeholder="e.g. Diwali: 20% off kurtas" hint="Printed on the bill" />
@@ -135,15 +152,7 @@ export function OfferEditor({ slug, offer, today, onDone }: { slug: string; offe
         </div>
         {problem ? <p className="text-sm font-medium text-danger">{problem}</p> : null}
         {apiError ? <ErrorState message={apiError.message} requestId={apiError.requestId} /> : null}
-        <div className="flex gap-2">
-          <Button isLoading={saving.isPending} onPress={save}>
-            {saving.isPending ? "Saving…" : offer ? "Save changes" : "Create offer"}
-          </Button>
-          <Button variant="secondary" onPress={onDone}>
-            Cancel
-          </Button>
-        </div>
       </div>
-    </Card>
+    </Modal>
   );
 }

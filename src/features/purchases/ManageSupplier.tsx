@@ -1,83 +1,91 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import type { Supplier } from "@/api/admin/purchases.api";
-import { DeleteIcon } from "@/assets/icons";
-import { Button, Card, ErrorState, SuccessNotice, TextInput } from "@/components/ui";
+import { Button, ConfirmDialog, ErrorState, Modal, TextInput, useToast } from "@/components/ui";
 import { useDeleteSupplier, useUpdateSupplier } from "@/hooks/use-purchases";
 
 /*
-  Credit terms (bills are due this many days after their date — applies to bills entered from now on),
-  archive or restore, and delete for good when the supplier has no purchases, payments or balance.
+  Credit terms (bills are due this many days after their date, for bills entered from now on) in a dialog, and
+  delete for good when the supplier has no purchases, payments or balance (asked first). Archive and restore are
+  one click in the supplier page's more menu.
 */
 
 const DAYS = /^\d{0,3}$/;
 
-function DeleteSupplier({ slug, supplier }: { slug: string; supplier: Supplier }) {
+export function DeleteSupplierDialog({ slug, supplier, isOpen, onClose }: { slug: string; supplier: Supplier; isOpen: boolean; onClose: () => void }) {
   const router = useRouter();
+  const toast = useToast();
   const remove = useDeleteSupplier(slug, supplier.id);
-  const [isConfirming, setIsConfirming] = useState(false);
-  if (!isConfirming) {
-    return (
-      <Button variant="ghost" icon={DeleteIcon} onPress={() => setIsConfirming(true)}>
-        Delete
-      </Button>
-    );
-  }
   return (
-    <div role="alert" className="flex flex-col gap-3 rounded-control border border-line-strong bg-danger-soft p-4">
-      <p className="text-sm text-danger">Delete {supplier.name} for good? Only possible with no purchases, payments or balance.</p>
-      {remove.error ? <p className="text-sm font-semibold text-danger">{remove.error.message}</p> : null}
-      <div className="flex gap-2">
-        <Button variant="secondary" size="sm" onPress={() => setIsConfirming(false)}>
-          Keep
-        </Button>
-        <Button
-          variant="danger"
-          size="sm"
-          isLoading={remove.isPending}
-          onPress={() => remove.mutate(undefined, { onSuccess: () => router.push("/suppliers") })}
-        >
-          Yes, delete
-        </Button>
-      </div>
-    </div>
+    <ConfirmDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Delete ${supplier.name}?`}
+      description="For good. Only possible with no purchases, payments or balance; otherwise archive them."
+      confirmLabel="Delete supplier"
+      cancelLabel="Keep"
+      isLoading={remove.isPending}
+      error={remove.error?.message}
+      onConfirm={() =>
+        remove.mutate(undefined, {
+          onSuccess: () => {
+            toast("Supplier deleted");
+            router.push("/suppliers");
+          },
+        })
+      }
+    />
   );
 }
 
-export function ManageSupplier({ slug, supplier }: { slug: string; supplier: Supplier }) {
+export function SupplierTermsDialog({ slug, supplier, isOpen, onClose }: { slug: string; supplier: Supplier; isOpen: boolean; onClose: () => void }) {
   const update = useUpdateSupplier(slug, supplier.id);
+  const toast = useToast();
+  const formId = useId();
   const [terms, setTerms] = useState(String(supplier.creditTermsDays));
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    update.mutate({ creditTermsDays: Number(terms || 0) });
+    update.mutate(
+      { creditTermsDays: Number(terms || 0) },
+      {
+        onSuccess: () => {
+          onClose();
+          toast("Credit terms saved");
+        },
+      },
+    );
   }
 
   return (
-    <Card as="section" title="Manage supplier" description="Credit terms, archive or delete.">
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" aria-label="Manage supplier" noValidate>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Credit terms"
+      size="sm"
+      footer={
+        <>
+          <Button variant="secondary" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} isLoading={update.isPending}>
+            Save terms
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={onSubmit} className="flex flex-col gap-4" aria-label="Credit terms" noValidate>
         <TextInput
           label="Credit terms (days)"
           inputMode="numeric"
           value={terms}
           onChange={(v) => DAYS.test(v) && setTerms(v)}
           hint="Bills entered from now on are due this many days after their date; 0 = on delivery"
-          className="sm:w-72"
         />
-        {update.isSuccess ? <SuccessNotice>Saved.</SuccessNotice> : null}
         {update.error ? <ErrorState message={update.error.message} /> : null}
-        <div className="flex flex-wrap items-start gap-2">
-          <Button type="submit" variant="secondary" isLoading={update.isPending}>
-            Save terms
-          </Button>
-          <Button variant="ghost" onPress={() => update.mutate({ isArchived: !supplier.isArchived })}>
-            {supplier.isArchived ? "Restore" : "Archive"}
-          </Button>
-          <DeleteSupplier slug={slug} supplier={supplier} />
-        </div>
       </form>
-    </Card>
+    </Modal>
   );
 }

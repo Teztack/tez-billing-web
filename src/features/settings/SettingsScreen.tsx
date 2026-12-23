@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { StoreSettings } from "@/api/retail.types";
 import { SettingsIcon } from "@/assets/icons";
-import { Button, Card, EmptyState, ErrorState, PageHeader, Select, Spinner, SuccessNotice, Tabs, TextInput } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, FormSection, PageHeader, Select, Spinner, SuccessNotice, Tabs, TextInput, useToast } from "@/components/ui";
 import { useMe, useSetPin, useStoreSettings } from "@/hooks/use-billing";
 import { useUpdateSettings } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
@@ -65,31 +65,43 @@ function toPatch(f: Form): Partial<StoreSettings> {
 
 function StoreForm({ slug, initial }: { slug: string; initial: StoreSettings }) {
   const update = useUpdateSettings(slug);
+  const toast = useToast();
   const [form, setForm] = useState(() => toForm(initial));
   const field = (key: Exclude<keyof Form, "pricingMode">, label: string, hint?: string) => (
     <TextInput label={label} value={form[key]} onChange={(v) => setForm((f) => ({ ...f, [key]: v }))} hint={hint} />
   );
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    update.mutate(toPatch(form));
+    update.mutate(toPatch(form), { onSuccess: () => toast("Store settings saved") });
   }
   return (
     <Card as="section" title="Store and GST" description="What the invoice prints, how prices include GST, the invoice series and discount limits.">
-      <form onSubmit={onSubmit} className="grid gap-5 sm:grid-cols-2" aria-label="Store and GST">
-        {field("legalName", "Business name on invoices")}
-        {field("gstin", "GSTIN", "15 characters, e.g. 33AAACB1234C1Z5")}
-        {field("stateCode", "GST state code", "Two digits, e.g. 33 for Tamil Nadu")}
-        {field("phone", "Phone")}
-        {field("address", "Address")}
-        {field("invoicePrefix", "Invoice prefix", "Up to 4 letters: KRM → KRM/25-26/000001")}
-        {field("cashierMax", "Cashier discount limit (%)")}
-        {field("managerMax", "Manager discount limit (%)")}
-        <Select label="Prices on tags" value={form.pricingMode} onChange={(v) => setForm((f) => ({ ...f, pricingMode: v as Form["pricingMode"] }))}>
-          <option value="inclusive">Include GST (usual for clothing)</option>
-          <option value="exclusive">GST added on top</option>
-        </Select>
-        <div className="flex flex-col gap-4 sm:col-span-2">
-          {update.isSuccess ? <SuccessNotice>Store settings saved.</SuccessNotice> : null}
+      <form onSubmit={onSubmit} className="flex flex-col gap-8" aria-label="Store and GST">
+        <FormSection title="Business" description="Printed at the top of every invoice.">
+          <div className="grid gap-5 sm:grid-cols-2">
+            {field("legalName", "Business name on invoices")}
+            {field("phone", "Phone")}
+            <div className="sm:col-span-2">{field("address", "Address")}</div>
+          </div>
+        </FormSection>
+        <FormSection title="GST and invoices">
+          <div className="grid gap-5 sm:grid-cols-2">
+            {field("gstin", "GSTIN", "15 characters, e.g. 33AAACB1234C1Z5")}
+            {field("stateCode", "GST state code", "Two digits, e.g. 33 for Tamil Nadu")}
+            {field("invoicePrefix", "Invoice prefix", "Up to 4 letters: KRM → KRM/25-26/000001")}
+            <Select label="Prices on tags" value={form.pricingMode} onChange={(v) => setForm((f) => ({ ...f, pricingMode: v as Form["pricingMode"] }))}>
+              <option value="inclusive">Include GST (usual for clothing)</option>
+              <option value="exclusive">GST added on top</option>
+            </Select>
+          </div>
+        </FormSection>
+        <FormSection title="Discount limits" description="Above these, the counter asks for a manager's or the owner's PIN.">
+          <div className="grid gap-5 sm:grid-cols-2">
+            {field("cashierMax", "Cashier discount limit (%)")}
+            {field("managerMax", "Manager discount limit (%)")}
+          </div>
+        </FormSection>
+        <div className="flex flex-col gap-4">
           {update.error ? (
             <ErrorState message={update.error.message} requestId={update.error instanceof ApiError ? update.error.requestId : undefined} />
           ) : null}

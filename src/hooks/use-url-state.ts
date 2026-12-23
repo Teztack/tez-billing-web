@@ -26,3 +26,25 @@ export function useUrlState<K extends string>(defaults: Record<K, string>) {
   );
   return { get, set };
 }
+
+/*
+  A dialog that can be opened by a link (?new=1, ?pay=1): the list page's "Add" button sets it, the old /…/new
+  URLs redirect to it, and closing drops it. `open` and `close` keep the rest of the URL (filters, page).
+*/
+export function useUrlDialog(key: string) {
+  const params = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
+  const isOpen = params.get(key) === "1";
+  const go = useCallback(
+    (isOn: boolean) => {
+      const next = new URLSearchParams(params.toString());
+      if (isOn) next.set(key, "1");
+      else next.delete(key);
+      const query = next.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [params, pathname, router, key],
+  );
+  return { isOpen, open: useCallback(() => go(true), [go]), close: useCallback(() => go(false), [go]) };
+}

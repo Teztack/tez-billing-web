@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import type { CashDay } from "@/api/admin/cashbook.api";
-import { Button, Card, ErrorState, TextInput } from "@/components/ui";
+import { Button, ErrorState, Modal, TextInput, useToast } from "@/components/ui";
 import { useCloseDay } from "@/hooks/use-cashbook";
 import { ApiError } from "@/lib/api-client";
 import { formatInr, parseRupees } from "@/lib/retail";
@@ -10,6 +10,7 @@ import { formatInr, parseRupees } from "@/lib/retail";
 /*
   Close the day: count the drawer, say how much goes to the bank, and save. The difference from what the
   books expect shows while typing. The very first close also asks what was in the drawer that morning.
+  A dialog on Day close.
 */
 
 /** "Short by ₹50.00" / "Over by ₹20.00" / "Matches the books". */
@@ -39,8 +40,10 @@ export function closeFigures(day: Pick<CashDay, "openingCashMinor" | "expectedCa
   return { isFirst, opening: opening ?? 0, counted, deposited: deposited ?? 0, expected: day.expectedCashMinor + (opening ?? 0), isTooMuchDeposited, isReady };
 }
 
-export function CloseDayForm({ slug, day }: { slug: string; day: CashDay }) {
+export function CloseDayDialog({ slug, day, isOpen, onClose }: { slug: string; day: CashDay; isOpen: boolean; onClose: () => void }) {
   const close = useCloseDay(slug);
+  const toast = useToast();
+  const formId = useId();
   const [typed, setTyped] = useState<CloseTyped>({ opening: "", counted: "", deposited: "" });
   const [note, setNote] = useState("");
   const f = closeFigures(day, typed);
@@ -49,19 +52,42 @@ export function CloseDayForm({ slug, day }: { slug: string; day: CashDay }) {
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!f.isReady || f.counted === null) return;
-    close.mutate({
-      date: day.date,
-      countedCashMinor: f.counted,
-      depositedMinor: f.deposited || undefined,
-      openingCashMinor: f.isFirst ? f.opening : undefined,
-      note: note.trim() || undefined,
-    });
+    close.mutate(
+      {
+        date: day.date,
+        countedCashMinor: f.counted,
+        depositedMinor: f.deposited || undefined,
+        openingCashMinor: f.isFirst ? f.opening : undefined,
+        note: note.trim() || undefined,
+      },
+      {
+        onSuccess: () => {
+          onClose();
+          toast("Day closed");
+        },
+      },
+    );
   }
 
   const error = close.error instanceof ApiError ? close.error : null;
   return (
-    <Card as="section" title="Close the day" description="Count the cash in the drawer. Once closed, the day's cash figures are kept as they are.">
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" aria-label="Close the day" noValidate>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Close the day"
+      description="Count the cash in the drawer. Once closed, the day's cash figures are kept as they are."
+      footer={
+        <>
+          <Button variant="secondary" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} isDisabled={!f.isReady} isLoading={close.isPending}>
+            {close.isPending ? "Closing…" : "Close the day"}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={onSubmit} className="flex flex-col gap-4" aria-label="Close the day" noValidate>
         {f.isFirst ? (
           <TextInput
             label="Cash in the drawer this morning (₹)"
@@ -87,10 +113,7 @@ export function CloseDayForm({ slug, day }: { slug: string; day: CashDay }) {
         />
         <TextInput label="Note (optional)" value={note} onChange={setNote} placeholder="e.g. ₹50 short, change given twice" />
         {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
-        <Button type="submit" isFullWidth isDisabled={!f.isReady} isLoading={close.isPending}>
-          {close.isPending ? "Closing…" : "Close the day"}
-        </Button>
       </form>
-    </Card>
+    </Modal>
   );
 }

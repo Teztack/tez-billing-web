@@ -2,7 +2,8 @@
 
 import { getBill } from "@/api/account/billing.api";
 import type { Bill, LookupItem } from "@/api/retail.types";
-import { Button, Card } from "@/components/ui";
+import { useState } from "react";
+import { Button, Modal } from "@/components/ui";
 import { HoldIcon } from "@/assets/icons";
 import { useBills, useDiscardHeld } from "@/hooks/use-billing";
 import { formatInr } from "@/lib/retail";
@@ -56,37 +57,52 @@ export function duplicateOf(bill: Bill): CartState {
   return { ...cartFromBill(bill), heldBillId: undefined, sourceBillId: bill.id };
 }
 
+/** "Held bills (n)" in the counter's header: opens the parked bills in a sheet (nothing shows while none are held). */
 export function HeldBills({ slug, onResume }: { slug: string; onResume: (state: CartState) => void }) {
   const { data } = useBills(slug, { status: "held" });
   const discard = useDiscardHeld(slug);
+  const [isOpen, setIsOpen] = useState(false);
   const held = data?.data ?? [];
   if (held.length === 0) return null;
 
   async function resume(id: string) {
     onResume(cartFromBill(await getBill(slug, id)));
     discard.reset();
+    setIsOpen(false);
   }
 
   return (
-    <Card as="section" title={`Held bills (${held.length})`} description="Parked at any counter: resume to finish, or discard.">
-      <ul className="flex flex-col divide-y divide-line">
-        {held.map((b) => (
-          <li key={b.id} className="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
-            <span className="flex min-w-0 items-center gap-2 text-fg">
-              <HoldIcon aria-hidden className="size-4 text-subtle" />
-              <span className="truncate">{b.counter}</span> · <span className="font-medium tabular-nums">{formatInr(b.totalMinor)}</span>
-            </span>
-            <span className="flex gap-2">
-              <Button variant="secondary" size="sm" onPress={() => void resume(b.id)}>
-                Resume
-              </Button>
-              <Button variant="ghost" size="sm" onPress={() => discard.mutate(b.id)}>
-                Discard
-              </Button>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <>
+      <Button variant="secondary" icon={HoldIcon} onPress={() => setIsOpen(true)}>
+        {`Held bills (${held.length})`}
+      </Button>
+      <Modal
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        side="right"
+        size="md"
+        title={`Held bills (${held.length})`}
+        description="Parked at any counter: resume to finish, or discard."
+      >
+        <ul className="flex flex-col divide-y divide-line">
+          {held.map((b) => (
+            <li key={b.id} className="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
+              <span className="flex min-w-0 items-center gap-2 text-fg">
+                <HoldIcon aria-hidden className="size-4 text-subtle" />
+                <span className="truncate">{b.counter}</span> · <span className="font-medium tabular-nums">{formatInr(b.totalMinor)}</span>
+              </span>
+              <span className="flex gap-2">
+                <Button variant="secondary" size="sm" onPress={() => void resume(b.id)}>
+                  Resume
+                </Button>
+                <Button variant="ghost" size="sm" onPress={() => discard.mutate(b.id)}>
+                  Discard
+                </Button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Modal>
+    </>
   );
 }

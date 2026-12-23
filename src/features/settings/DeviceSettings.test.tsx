@@ -35,12 +35,14 @@ describe("DeviceSettings", () => {
       }),
     );
     renderWithQuery(<DeviceSettings slug="acme" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
-    expect(screen.getByRole("alert").textContent).toContain("Bills it hasn’t synced yet will be refused");
+    fireEvent.click(await screen.findByRole("button", { name: "Actions for Counter phone" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
+    expect(screen.getByRole("dialog", { name: "Remove Counter phone?" }).textContent).toContain("Bills it hasn’t synced yet will be refused");
     expect(revoked).toBe(false);
     fireEvent.click(screen.getAllByRole("button", { name: "Remove" }).at(-1) as HTMLElement);
     await waitFor(() => expect(screen.getByText("Removed")).toBeTruthy());
-    expect(screen.getByRole("button", { name: "Restore" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Counter phone" }));
+    expect(screen.getByRole("menuitem", { name: "Restore" })).toBeTruthy();
   });
 
   test("no phones yet explains how one is added", async () => {

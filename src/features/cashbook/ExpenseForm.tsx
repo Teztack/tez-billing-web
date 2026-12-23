@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import type { ExpenseMode } from "@/api/account/expenses.api";
-import { Button, Card, ErrorState, Segmented, Select, SuccessNotice, TextInput } from "@/components/ui";
+import { Button, ErrorState, Modal, Segmented, Select, TextInput, useToast } from "@/components/ui";
 import { useAddExpense } from "@/hooks/use-cashbook";
 import { ApiError } from "@/lib/api-client";
 import { formatInr, parseRupees } from "@/lib/retail";
 import { CATEGORIES, categoryLabel, MODES, todayIso } from "./cashbook-labels";
 
-/* Record an expense: what for, how much, how it was paid. Cash ones come out of today's drawer. */
+/* Record an expense (a dialog on Expenses): what for, how much, how it was paid. Cash ones come out of today's drawer. */
 
 interface Fields {
   category: string;
@@ -26,16 +26,15 @@ function amountOf(text: string): number | null {
   return paise !== null && paise > 0 ? paise : null;
 }
 
-export function ExpenseForm({ slug }: { slug: string }) {
+export function ExpenseDialog({ slug, isOpen, onClose }: { slug: string; isOpen: boolean; onClose: () => void }) {
   const add = useAddExpense(slug);
+  const toast = useToast();
+  const formId = useId();
   const [fields, setFields] = useState<Fields>(fresh);
-  const [saved, setSaved] = useState<string | null>(null);
   const set =
     <K extends keyof Fields>(key: K) =>
-    (value: Fields[K]) => {
+    (value: Fields[K]) =>
       setFields((f) => ({ ...f, [key]: value }));
-      setSaved(null);
-    };
   const paise = amountOf(fields.amount);
   const problem = fields.amount.trim() && paise === null ? "Type an amount in rupees, e.g. 150" : undefined;
 
@@ -52,16 +51,32 @@ export function ExpenseForm({ slug }: { slug: string }) {
     };
     add.mutate(input, {
       onSuccess: () => {
-        setSaved(`${categoryLabel(fields.category)} · ${formatInr(paise)}`);
+        toast(`Recorded ${categoryLabel(fields.category)} · ${formatInr(paise)}`);
         setFields(fresh());
+        onClose();
       },
     });
   }
 
   const error = add.error instanceof ApiError ? add.error : null;
   return (
-    <Card as="section" title="Record an expense" description="Cash expenses come out of the day's drawer.">
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" aria-label="Record an expense" noValidate>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Record an expense"
+      description="Cash expenses come out of the day's drawer."
+      footer={
+        <>
+          <Button variant="secondary" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} isDisabled={paise === null} isLoading={add.isPending}>
+            {add.isPending ? "Saving…" : "Record expense"}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={onSubmit} className="flex flex-col gap-4" aria-label="Record an expense" noValidate>
         <Select label="Category" value={fields.category} onChange={set("category")}>
           {CATEGORIES.map((c) => (
             <option key={c.value} value={c.value}>
@@ -81,12 +96,8 @@ export function ExpenseForm({ slug }: { slug: string }) {
         {fields.mode === "cash" ? null : (
           <TextInput label="Reference (optional)" value={fields.reference} onChange={set("reference")} placeholder="UTR, card slip no." />
         )}
-        {saved ? <SuccessNotice>Recorded {saved}.</SuccessNotice> : null}
         {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
-        <Button type="submit" isFullWidth isDisabled={paise === null} isLoading={add.isPending}>
-          {add.isPending ? "Saving…" : "Record expense"}
-        </Button>
       </form>
-    </Card>
+    </Modal>
   );
 }
