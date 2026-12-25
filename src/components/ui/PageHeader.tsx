@@ -1,6 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft } from "@/assets/icons";
+import { BackLink } from "./BackLink";
 
 /*
   The top of every page: an optional back link, the one h1, a line of context, and the page's actions on the right.
@@ -21,12 +20,7 @@ export function PageHeader({
 }) {
   return (
     <header className="no-print mb-8 flex flex-col gap-4">
-      {back ? (
-        <Link href={back.href} className="inline-flex w-fit items-center gap-1.5 rounded-control text-sm text-muted transition-colors hover:text-fg">
-          <ArrowLeft aria-hidden className="size-4" />
-          {back.label}
-        </Link>
-      ) : null}
+      {back ? <BackLink href={back.href} label={back.label} /> : null}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 id={id} className="text-2xl font-semibold text-fg sm:text-3xl">

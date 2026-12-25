@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { BillMessage } from "@/api/account/billing.api";
-import { Badge, Button, Card, ErrorState, Table, TableCell, TableRow, TextInput } from "@/components/ui";
+import { Badge, Button, ErrorState, Modal, Table, TableCell, TableRow, TextInput } from "@/components/ui";
 import { useBillMessages, useSendOnWhatsapp } from "@/hooks/use-billing";
 import { ApiError } from "@/lib/api-client";
 
@@ -45,14 +45,26 @@ function Sends({ messages }: { messages: BillMessage[] }) {
   );
 }
 
-export function WhatsAppCard({ slug, billId, customerPhone }: { slug: string; billId: string; customerPhone: string | null }) {
+export function WhatsAppDialog({
+  slug,
+  billId,
+  customerPhone,
+  isOpen,
+  onClose,
+}: {
+  slug: string;
+  billId: string;
+  customerPhone: string | null;
+  isOpen: boolean;
+  onClose: () => void;
+}) {
   const messages = useBillMessages(slug, billId);
   const send = useSendOnWhatsapp(slug, billId);
   const [phone, setPhone] = useState(customerPhone ?? "");
   const isValid = PHONE.test(phone.trim());
   const error = send.error instanceof ApiError ? send.error : null;
   return (
-    <Card as="section" title="Send on WhatsApp" description="The customer gets a message with a link to this bill." className="no-print">
+    <Modal isOpen={isOpen} onClose={onClose} title="Send on WhatsApp" description="The customer gets a message with a link to this bill." size="lg">
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <TextInput className="flex-1" label="Customer's mobile" type="tel" inputMode="tel" value={phone} onChange={setPhone} placeholder="98765 43210" />
@@ -63,6 +75,6 @@ export function WhatsAppCard({ slug, billId, customerPhone }: { slug: string; bi
         {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
         <Sends messages={messages.data ?? []} />
       </div>
-    </Card>
+    </Modal>
   );
 }

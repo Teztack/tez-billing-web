@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
-import { StockCount } from "@/features/stock/StockCount";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Count stock", robots: { index: false } };
-
-export default async function CountStockPage({ params }: { params: Promise<{ tenant: string }> }) {
-  const { tenant } = await params;
-  return <StockCount slug={tenant} />;
+/* Counting stock is a sheet over the stock list now (ADR-0004); old links open it there. */
+export default function Page() {
+  redirect("/stock?count=1");
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Select, TextArea } from "@/components/ui";
+import { Combobox, TextArea } from "@/components/ui";
 import { useStaff } from "@/hooks/use-customers";
 
 /* Who made the sale (when it was not the cashier) and a note printed on the invoice. */
@@ -15,19 +15,13 @@ export function SaleDetails(props: {
   const staff = useStaff(props.slug);
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Select
+      <Combobox
         label="Salesperson"
         value={props.salespersonUserId ?? ""}
+        options={[{ value: "", label: "The cashier" }, ...(staff.data ?? []).map((s) => ({ value: s.userId, label: s.name }))]}
         onChange={(v) => props.onSalesperson(v || undefined)}
         hint="For sales reports by person"
-      >
-        <option value="">The cashier</option>
-        {(staff.data ?? []).map((s) => (
-          <option key={s.userId} value={s.userId}>
-            {s.name}
-          </option>
-        ))}
-      </Select>
+      />
       <TextArea
         label="Note on the invoice"
         rows={2}

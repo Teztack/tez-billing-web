@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import type { Bill, BillInput, LookupItem, Quote } from "@/api/retail.types";
 import { creditCustomer, upsertMockCustomer } from "./customers-handlers";
+import { installClothing, mockAttributes } from "./catalog-setup";
 import { ITEMS, STAFF, STORE_SETTINGS, USERS } from "./data";
 
 /*
@@ -220,6 +221,10 @@ export const retailHandlers = [
       return HttpResponse.json({ data: ITEMS.filter((i) => `${i.styleName} ${i.styleCode} ${i.sku}`.toLowerCase().includes(q)) });
     }),
   ),
+  // Suggestions: the mock store has one style, so best sellers and a customer's usual are its two sizes
+  ...zone("account", "/catalog/popular").map((p) => http.get(p, () => HttpResponse.json({ data: ITEMS }))),
+  ...zone("account", "/catalog/also-bought").map((p) => http.get(p, () => HttpResponse.json({ data: [] }))),
+  ...zone("account", "/catalog/usual").map((p) => http.get(p, () => HttpResponse.json({ data: ITEMS }))),
   ...zone("account", "/bills/quote").map((p) =>
     http.post(p, async ({ request }) => {
       const input = (await request.json()) as BillInput;
@@ -255,7 +260,8 @@ export const retailHandlers = [
       return HttpResponse.json({ data: reviewed });
     }),
   ),
-  ...zone("admin", "/catalog/attributes").map((p) => http.get(p, () => HttpResponse.json({ data: [] }))),
+  ...zone("admin", "/catalog/attributes").map((p) => http.get(p, () => HttpResponse.json({ data: mockAttributes() }))),
+  ...zone("admin", "/catalog/domains").map((p) => http.post(p, () => HttpResponse.json({ data: { added: installClothing() } }))),
   ...zone("admin", "/catalog/styles").map((p) =>
     http.get(p, () => HttpResponse.json({ data: [], page: { page: 1, pageSize: 25, totalCount: 0, totalPages: 0 } })),
   ),

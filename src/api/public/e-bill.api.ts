@@ -34,7 +34,7 @@ export interface EBill {
     }>;
     payments: Array<{ mode: string; amountMinor: number }>;
     /** The phone is masked (******3210): the link may be forwarded. */
-    customer: { name: string; phone: string; gstin: string | null } | null;
+    customer: { name: string; phone: string; gstin: string | null; address?: string | null } | null;
     salespersonName: string | null;
   };
   expiresAt: string;

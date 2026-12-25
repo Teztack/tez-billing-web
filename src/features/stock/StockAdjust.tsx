@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { AdjustReason } from "@/api/admin/stock.api";
-import { Button, Card, ErrorState, PageHeader, Segmented, SuccessNotice, TextInput } from "@/components/ui";
+import { Button, ErrorState, Modal, Segmented, TextInput, useToast } from "@/components/ui";
 import { ItemSearch } from "@/features/shared/ItemSearch";
 import { useAdjustStock } from "@/hooks/use-stock";
 import { ApiError } from "@/lib/api-client";
@@ -10,7 +10,7 @@ import { ScannedItems, useScannedLines, type ScannedLine } from "./ScannedItems"
 
 /*
   Adjust stock with a reason. Damaged and lost take pieces out, found puts them back: type how many.
-  "Other" goes either way (a minus sign takes stock out). Cost stays as it is.
+  "Other" goes either way (a minus sign takes stock out). Cost stays as it is. A sheet over the stock list.
 */
 
 const REASONS: Array<{ value: AdjustReason; label: string }> = [
@@ -36,12 +36,12 @@ export function deltasFor(reason: AdjustReason, lines: readonly ScannedLine[]): 
     .filter((l) => l.qtyDelta !== 0);
 }
 
-export function StockAdjust({ slug }: { slug: string }) {
+function AdjustBody({ slug, onClose }: { slug: string; onClose: () => void }) {
   const adjust = useAdjustStock(slug);
+  const toast = useToast();
   const scanned = useScannedLines();
   const [reason, setReason] = useState<AdjustReason>("damaged");
   const [note, setNote] = useState("");
-  const [saved, setSaved] = useState<number | null>(null);
   const deltas = deltasFor(reason, scanned.lines);
 
   function save() {
@@ -49,9 +49,8 @@ export function StockAdjust({ slug }: { slug: string }) {
       { reason, note: note.trim() || undefined, lines: deltas },
       {
         onSuccess: () => {
-          setSaved(deltas.length);
-          scanned.clear();
-          setNote("");
+          toast(`Stock adjusted for ${deltas.length} item(s)`);
+          onClose();
         },
       },
     );
@@ -59,39 +58,42 @@ export function StockAdjust({ slug }: { slug: string }) {
 
   const error = adjust.error instanceof ApiError ? adjust.error : null;
   return (
-    <div>
-      <PageHeader
-        title="Adjust stock"
-        back={{ href: "/stock", label: "Stock" }}
-        description="Correct stock for damage, loss or pieces found. Every change is kept in the item's history."
-      />
-      <Card as="section" className="max-w-3xl">
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1.5">
-            <span aria-hidden className="text-sm font-medium text-fg">
-              Reason
-            </span>
-            <Segmented label="Reason" options={REASONS} value={reason} onChange={setReason} />
-            <p className="text-sm text-muted">{HINT[reason]}</p>
-          </div>
-          <ItemSearch
-            slug={slug}
-            onAdd={(item) => {
-              scanned.add(item);
-              setSaved(null);
-            }}
-          />
-          {scanned.lines.length > 0 ? <ScannedItems lines={scanned.lines} qtyLabel="Pieces" onQty={scanned.setQty} onRemove={scanned.remove} /> : null}
-          <TextInput label="Note (optional)" value={note} onChange={setNote} placeholder="e.g. Torn in the trial room" />
-          {saved !== null ? <SuccessNotice>Stock adjusted for {saved} item(s).</SuccessNotice> : null}
-          {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
-          <div>
-            <Button isDisabled={deltas.length === 0} isLoading={adjust.isPending} onPress={save}>
-              {adjust.isPending ? "Saving…" : "Save adjustment"}
-            </Button>
-          </div>
+    <Modal
+      isOpen
+      onClose={onClose}
+      side="right"
+      size="lg"
+      title="Adjust stock"
+      description="Correct stock for damage, loss or pieces found. Every change is kept in the item's history."
+      footer={
+        <>
+          <Button variant="secondary" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button isDisabled={deltas.length === 0} isLoading={adjust.isPending} onPress={save}>
+            {adjust.isPending ? "Saving…" : "Save adjustment"}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1.5">
+          <span aria-hidden className="text-sm font-medium text-fg">
+            Reason
+          </span>
+          <Segmented label="Reason" options={REASONS} value={reason} onChange={setReason} />
+          <p className="text-sm text-muted">{HINT[reason]}</p>
         </div>
-      </Card>
-    </div>
+        <ItemSearch slug={slug} onAdd={scanned.add} />
+        {scanned.lines.length > 0 ? <ScannedItems lines={scanned.lines} qtyLabel="Pieces" onQty={scanned.setQty} onRemove={scanned.remove} /> : null}
+        <TextInput label="Note (optional)" value={note} onChange={setNote} placeholder="e.g. Torn in the trial room" />
+        {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
+      </div>
+    </Modal>
   );
+}
+
+/** "Adjust stock" as a sheet: mounted only while open, so each adjustment starts empty. */
+export function StockAdjustSheet({ slug, isOpen, onClose }: { slug: string; isOpen: boolean; onClose: () => void }) {
+  return isOpen ? <AdjustBody slug={slug} onClose={onClose} /> : null;
 }

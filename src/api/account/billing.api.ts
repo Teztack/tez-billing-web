@@ -108,3 +108,7 @@ export const sendBillOnWhatsapp = async (slug: string, id: string, phone?: strin
 
 export const listBillMessages = async (slug: string, id: string) =>
   (await request<{ data: BillMessage[] }>(apiPath(slug, "account", `/bills/${encodeURIComponent(id)}/messages`))).data;
+
+/** A link the customer opens to see this bill online (no sign-in), for the QR on the invoice. */
+export const createBillLink = async (slug: string, id: string) =>
+  (await request<{ data: { url: string; expiresAt: string } }>(apiPath(slug, "account", `/bills/${encodeURIComponent(id)}/link`), post({}))).data;

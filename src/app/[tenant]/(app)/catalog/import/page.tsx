@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
-import { ImportScreen } from "@/features/catalog/ImportScreen";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Import items", robots: { index: false } };
-
-export default async function ImportPage({ params }: { params: Promise<{ tenant: string }> }) {
-  const { tenant } = await params;
-  return <ImportScreen slug={tenant} />;
+/* Importing items is a sheet over the catalog now (ADR-0004); old links open it there. */
+export default function Page() {
+  redirect("/catalog?import=1");
 }

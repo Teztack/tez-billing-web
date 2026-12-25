@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import type { Bill, StoreSettings } from "@/api/retail.types";
-import { Copy, DeleteIcon, PrintIcon } from "@/assets/icons";
-import { Button, Card, ErrorState, LinkButton, PageHeader, Select, Spinner, StatusBadge, TextInput } from "@/components/ui";
+import { Copy, DeleteIcon, MessageCircle, PrintIcon } from "@/assets/icons";
+import { Button, ConfirmDialog, ErrorState, Menu, PageHeader, Select, Spinner, StatusBadge, TextInput, useToast, type MenuItem } from "@/components/ui";
 import { InvoiceDocument } from "@/features/shared/invoice/InvoiceDocument";
 import { invoiceFromBill } from "@/features/shared/invoice/invoice-view";
+import { InvoiceQrs } from "./InvoiceQrs";
 import { ReviewCard } from "./ReviewCard";
-import { WhatsAppCard } from "./WhatsAppCard";
+import { WhatsAppDialog } from "./WhatsAppDialog";
 import { useBill, useMe, useStoreSettings } from "@/hooks/use-billing";
 import { useCancelBill } from "@/hooks/use-store-admin";
 import { ApiError } from "@/lib/api-client";
@@ -17,70 +18,75 @@ const STATUS_TEXT: Record<string, string> = { final: "Saved", held: "Held", canc
 const STATUS_TONE: Record<string, string> = { final: "active", held: "waiting", cancelled: "closed" };
 
 /*
-  One bill: the printable invoice, print on A4 or thermal, and (managers) cancel
-  with a reason. Opened with ?print=1 straight after "Save & print".
+  One bill: the printable invoice, print on A4 or thermal, send it on WhatsApp (a dialog), and from the more
+  menu duplicate it or (managers) cancel it with a reason. Opened with ?print=1 straight after "Save & print".
 */
 
 type Paper = "a4" | "thermal";
 
 const MIN_REASON = 3;
 
-function CancelForm({ slug, billId }: { slug: string; billId: string }) {
+function CancelDialog({ slug, billId, isOpen, onClose }: { slug: string; billId: string; isOpen: boolean; onClose: () => void }) {
   const cancel = useCancelBill(slug);
+  const toast = useToast();
   const [reason, setReason] = useState("");
-  const [isConfirming, setIsConfirming] = useState(false);
   return (
-    <Card as="section" title="Cancel this bill" description="Stock and credit are reversed; the invoice number is kept, marked cancelled." className="no-print">
-      <div className="flex flex-col gap-4">
-        <TextInput
-          label="Reason for cancelling"
-          value={reason}
-          onChange={setReason}
-          error={cancel.error?.message}
-          hint="At least 3 characters, e.g. “Customer changed mind”."
-        />
-        {isConfirming ? (
-          <div
-            role="alert"
-            className="flex flex-col gap-3 rounded-control border border-line-strong bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <p className="text-sm text-danger">This can’t be undone. Cancel the bill?</p>
-            <div className="flex gap-2">
-              <Button variant="secondary" size="sm" onPress={() => setIsConfirming(false)}>
-                Keep the bill
-              </Button>
-              <Button variant="danger" size="sm" icon={DeleteIcon} isLoading={cancel.isPending} onPress={() => cancel.mutate({ id: billId, reason })}>
-                {cancel.isPending ? "Cancelling…" : "Yes, cancel it"}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div>
-            <Button variant="danger" icon={DeleteIcon} isDisabled={reason.trim().length < MIN_REASON} onPress={() => setIsConfirming(true)}>
-              Cancel bill
-            </Button>
-          </div>
-        )}
-      </div>
-    </Card>
+    <ConfirmDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Cancel this bill?"
+      description="Stock and credit are reversed; the invoice number is kept, marked cancelled. This can’t be undone."
+      confirmLabel={cancel.isPending ? "Cancelling…" : "Cancel bill"}
+      cancelLabel="Keep the bill"
+      isLoading={cancel.isPending}
+      isConfirmDisabled={reason.trim().length < MIN_REASON}
+      error={cancel.error?.message}
+      onConfirm={() =>
+        cancel.mutate(
+          { id: billId, reason },
+          {
+            onSuccess: () => {
+              onClose();
+              toast("Bill cancelled");
+            },
+          },
+        )
+      }
+    >
+      <TextInput label="Reason for cancelling" value={reason} onChange={setReason} hint="At least 3 characters, e.g. “Customer changed mind”." />
+    </ConfirmDialog>
   );
 }
 
-function PrintActions({ paper, onPaper, duplicateHref }: { paper: Paper; onPaper: (paper: Paper) => void; duplicateHref?: string }) {
+type Open = "whatsapp" | "cancel" | null;
+
+function moreActions(can: ReturnType<typeof allowed>, onOpen: (open: Open) => void): MenuItem[] {
+  return [
+    ...(can.duplicateHref ? [{ label: "Duplicate bill", icon: Copy, href: can.duplicateHref }] : []),
+    ...(can.isCancellable ? [{ label: "Cancel bill", icon: DeleteIcon, isDanger: true, onSelect: () => onOpen("cancel") }] : []),
+  ];
+}
+
+function PrintActions({ paper, onPaper, more, onWhatsApp }: { paper: Paper; onPaper: (paper: Paper) => void; more: MenuItem[]; onWhatsApp?: () => void }) {
   return (
     <>
-      {duplicateHref ? (
-        <LinkButton href={duplicateHref} icon={Copy} className="self-end">
-          Duplicate bill
-        </LinkButton>
-      ) : null}
       <Select label="Paper" value={paper} onChange={(v) => onPaper(v as Paper)} className="w-44">
         <option value="thermal">Thermal 80&nbsp;mm</option>
         <option value="a4">A4</option>
       </Select>
+      {onWhatsApp ? (
+        <Button variant="secondary" icon={MessageCircle} className="self-end" onPress={onWhatsApp}>
+          WhatsApp
+        </Button>
+      ) : null}
       <Button icon={PrintIcon} className="self-end" onPress={() => window.print()}>
         Print
       </Button>
+      {more.length > 0 ? (
+        <div className="self-end">
+          <Menu label="More actions for this bill" items={more} />
+        </div>
+      ) : null}
     </>
   );
 }
@@ -114,6 +120,8 @@ function ImportedNote({ bill }: { bill: Bill }) {
 function LoadedInvoice({ slug, bill, store, storeName, canCancel }: LoadedProps) {
   const [paper, setPaper] = useState<Paper>("thermal");
   const can = allowed(bill, canCancel);
+  const [open, setOpen] = useState<Open>(null);
+  const close = () => setOpen(null);
   return (
     <div className={`paper-${paper}`}>
       <PageHeader
@@ -125,14 +133,26 @@ function LoadedInvoice({ slug, bill, store, storeName, canCancel }: LoadedProps)
             Counter {bill.counter}
           </span>
         }
-        actions={<PrintActions paper={paper} onPaper={setPaper} duplicateHref={can.duplicateHref} />}
+        actions={
+          <PrintActions
+            paper={paper}
+            onPaper={setPaper}
+            more={moreActions(can, setOpen)}
+            onWhatsApp={bill.status === "final" ? () => setOpen("whatsapp") : undefined}
+          />
+        }
       />
-      <div className="flex max-w-3xl flex-col gap-10">
+      <div className="flex max-w-3xl flex-col gap-6">
         <ImportedNote bill={bill} />
         <ReviewCard slug={slug} bill={bill} canReview={canCancel} />
-        <InvoiceDocument view={invoiceFromBill(bill)} store={store} storeName={storeName} />
-        {bill.status === "final" ? <WhatsAppCard slug={slug} billId={bill.id} customerPhone={bill.customer?.phone ?? null} /> : null}
-        {can.isCancellable ? <CancelForm slug={slug} billId={bill.id} /> : null}
+        <InvoiceDocument
+          view={invoiceFromBill(bill)}
+          store={store}
+          storeName={storeName}
+          extras={<InvoiceQrs slug={slug} bill={bill} store={store} storeName={storeName} />}
+        />
+        <WhatsAppDialog slug={slug} billId={bill.id} customerPhone={bill.customer?.phone ?? null} isOpen={open === "whatsapp"} onClose={close} />
+        {can.isCancellable ? <CancelDialog slug={slug} billId={bill.id} isOpen={open === "cancel"} onClose={close} /> : null}
       </div>
     </div>
   );

@@ -1,15 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { Button, Card, ErrorState, PageHeader, TextInput } from "@/components/ui";
+import { useId, useState, type FormEvent } from "react";
+import { Button, ErrorState, Modal, TextInput, useToast } from "@/components/ui";
 import { useCreateCustomer } from "@/hooks/use-customers";
 import { ApiError } from "@/lib/api-client";
 import { parseRupees } from "@/lib/retail";
 
 /*
   Add a customer before their first bill — usually someone who already owes money from the old udhar book.
-  The opening balance is what they owe today; the credit limit caps how much more a cashier can give.
+  A dialog over the customer list. The opening balance is what they owe today; the credit limit caps how much
+  more a cashier can give.
 */
 
 const PHONE = /^[+0-9 ()-]{6,20}$/;
@@ -22,6 +23,8 @@ interface Fields {
   opening: string;
   limit: string;
 }
+
+const EMPTY: Fields = { phone: "", name: "", gstin: "", opening: "", limit: "" };
 
 /** Empty is 0; anything else must be an amount. */
 const optionalPaise = (text: string): number | null => (text.trim() === "" ? 0 : parseRupees(text));
@@ -36,10 +39,67 @@ export function customerProblems(f: Fields): Partial<Record<keyof Fields, string
   };
 }
 
-export function CustomerForm({ slug }: { slug: string }) {
+const toInput = (fields: Fields) => {
+  const gstin = fields.gstin.trim().toUpperCase();
+  return {
+    phone: fields.phone.trim(),
+    name: fields.name.trim() || undefined,
+    gstin: gstin || undefined,
+    openingBalanceMinor: optionalPaise(fields.opening) ?? 0,
+    creditLimitMinor: optionalPaise(fields.limit) ?? 0,
+  };
+};
+
+function CustomerFields({
+  fields,
+  set,
+  shown,
+}: {
+  fields: Fields;
+  set: (key: keyof Fields) => (v: string) => void;
+  shown: Partial<Record<keyof Fields, string>>;
+}) {
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextInput label="Mobile number" type="tel" inputMode="tel" value={fields.phone} onChange={set("phone")} error={shown.phone} isRequired />
+        <TextInput label="Name (optional)" value={fields.name} onChange={set("name")} />
+      </div>
+      <TextInput
+        label="GSTIN (optional)"
+        value={fields.gstin}
+        onChange={set("gstin")}
+        error={shown.gstin}
+        hint="For business customers who need a B2B invoice"
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextInput
+          label="Owes today (₹, optional)"
+          inputMode="decimal"
+          value={fields.opening}
+          onChange={set("opening")}
+          error={shown.opening}
+          hint="Udhar from your old book"
+        />
+        <TextInput
+          label="Credit limit (₹, optional)"
+          inputMode="decimal"
+          value={fields.limit}
+          onChange={set("limit")}
+          error={shown.limit}
+          hint="Empty or 0 = no limit"
+        />
+      </div>
+    </>
+  );
+}
+
+export function CustomerFormDialog({ slug, isOpen, onClose }: { slug: string; isOpen: boolean; onClose: () => void }) {
   const router = useRouter();
+  const toast = useToast();
   const create = useCreateCustomer(slug);
-  const [fields, setFields] = useState<Fields>({ phone: "", name: "", gstin: "", opening: "", limit: "" });
+  const formId = useId();
+  const [fields, setFields] = useState<Fields>(EMPTY);
   const [isTried, setIsTried] = useState(false);
   const set = (key: keyof Fields) => (value: string) => setFields((f) => ({ ...f, [key]: value }));
   const found = customerProblems(fields);
@@ -49,64 +109,39 @@ export function CustomerForm({ slug }: { slug: string }) {
     event.preventDefault();
     setIsTried(true);
     if (Object.keys(found).length > 0) return;
-    const gstin = fields.gstin.trim().toUpperCase();
-    const input = {
-      phone: fields.phone.trim(),
-      name: fields.name.trim() || undefined,
-      gstin: gstin || undefined,
-      openingBalanceMinor: optionalPaise(fields.opening) ?? 0,
-      creditLimitMinor: optionalPaise(fields.limit) ?? 0,
-    };
-    create.mutate(input, { onSuccess: (c) => router.push(`/customers/${c.id}`) });
+    create.mutate(toInput(fields), {
+      onSuccess: (c) => {
+        setFields(EMPTY);
+        setIsTried(false);
+        toast("Customer added");
+        router.push(`/customers/${c.id}`);
+      },
+    });
   }
 
   const error = create.error instanceof ApiError ? create.error : null;
   return (
-    <div>
-      <PageHeader
-        title="Add a customer"
-        back={{ href: "/customers", label: "Customers" }}
-        description="For someone who already owes money, or who buys on credit."
-      />
-      <Card as="section" className="max-w-2xl">
-        <form onSubmit={onSubmit} className="flex flex-col gap-5" aria-label="Add a customer" noValidate>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextInput label="Mobile number" type="tel" inputMode="tel" value={fields.phone} onChange={set("phone")} error={shown.phone} isRequired />
-            <TextInput label="Name (optional)" value={fields.name} onChange={set("name")} />
-          </div>
-          <TextInput
-            label="GSTIN (optional)"
-            value={fields.gstin}
-            onChange={set("gstin")}
-            error={shown.gstin}
-            hint="For business customers who need a B2B invoice"
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextInput
-              label="Owes today (₹, optional)"
-              inputMode="decimal"
-              value={fields.opening}
-              onChange={set("opening")}
-              error={shown.opening}
-              hint="Udhar from your old book"
-            />
-            <TextInput
-              label="Credit limit (₹, optional)"
-              inputMode="decimal"
-              value={fields.limit}
-              onChange={set("limit")}
-              error={shown.limit}
-              hint="Empty or 0 = no limit"
-            />
-          </div>
-          {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
-          <div>
-            <Button type="submit" isLoading={create.isPending}>
-              {create.isPending ? "Saving…" : "Save customer"}
-            </Button>
-          </div>
-        </form>
-      </Card>
-    </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Add a customer"
+      description="For someone who already owes money, or who buys on credit."
+      size="lg"
+      footer={
+        <>
+          <Button variant="secondary" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} isLoading={create.isPending}>
+            {create.isPending ? "Saving…" : "Save customer"}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={onSubmit} className="flex flex-col gap-5" aria-label="Add a customer" noValidate>
+        <CustomerFields fields={fields} set={set} shown={shown} />
+        {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
+      </form>
+    </Modal>
   );
 }

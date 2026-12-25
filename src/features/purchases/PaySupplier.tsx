@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import type { PurchaseSummary, Supplier, SupplierPaymentMode } from "@/api/admin/purchases.api";
-import { Button, Card, Checkbox, ErrorState, Segmented, SuccessNotice, TextInput } from "@/components/ui";
+import { Button, Checkbox, ErrorState, Modal, Segmented, TextInput, useToast } from "@/components/ui";
 import { usePaySupplier, usePurchases } from "@/hooks/use-purchases";
+import { useRemembered } from "@/hooks/use-remembered";
 import { ApiError } from "@/lib/api-client";
 import { formatInr, parseRupees, rupeesText } from "@/lib/retail";
 import { settlePlan, tickedTotal, type SettleChoice } from "./pay-plan";
@@ -11,7 +12,8 @@ import { dateText, PAY_MODES } from "./purchase-labels";
 
 /*
   Money paid to a supplier, and which bills it settles: the oldest due first, only the ones ticked, or
-  none (kept on account). Paying more than you owe is allowed: the extra is an advance.
+  none (kept on account). Paying more than you owe is allowed: the extra is an advance. A dialog on the
+  supplier page; it closes with a toast once recorded.
 */
 
 const CHOICES: Array<{ value: SettleChoice; label: string }> = [
@@ -25,6 +27,8 @@ function validPaise(text: string): number | null {
   const paise = parseRupees(text);
   return paise !== null && paise > 0 ? paise : null;
 }
+
+const amountProblem = (text: string, paise: number | null) => (text.trim() && paise === null ? "Type an amount in rupees, e.g. 5000 or 4999.50" : undefined);
 
 function BillPicker({ bills, ticked, onToggle }: { bills: PurchaseSummary[]; ticked: ReadonlySet<string>; onToggle: (id: string) => void }) {
   if (bills.length === 0) return <p className="text-sm text-muted">No unpaid bills: the payment stays on account.</p>;
@@ -46,7 +50,7 @@ function BillPicker({ bills, ticked, onToggle }: { bills: PurchaseSummary[]; tic
 
 function usePayForm() {
   const [amount, setAmount] = useState("");
-  const [mode, setMode] = useState<SupplierPaymentMode>("bank");
+  const [mode, setMode] = useRemembered<SupplierPaymentMode>("supplier-payment.mode", "bank");
   const [reference, setReference] = useState("");
   const [choice, setChoice] = useState<SettleChoice>("oldest");
   const [ticked, setTicked] = useState<Set<string>>(new Set());
@@ -67,41 +71,49 @@ function usePayForm() {
   return { amount, setAmount, mode, setMode, reference, setReference, choice, setChoice, ticked, toggle, key, reset };
 }
 
-interface FooterProps {
-  paid: number | null;
-  error: ApiError | null;
-  isPending: boolean;
-  isReady: boolean;
+function PayFooter({
+  formId,
+  onFill,
+  onClose,
+  isReady,
+  isPending,
+}: {
+  formId: string;
   onFill?: () => void;
-}
-
-function Footer({ paid, error, isPending, isReady, onFill }: FooterProps) {
+  onClose: () => void;
+  isReady: boolean;
+  isPending: boolean;
+}) {
   return (
     <>
-      {paid !== null ? <SuccessNotice>Recorded {formatInr(paid)}. Bills, balance and ledger are updated.</SuccessNotice> : null}
-      {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" isDisabled={!isReady} isLoading={isPending}>
-          {isPending ? "Recording…" : "Record payment"}
+      {onFill ? (
+        <Button variant="ghost" onPress={onFill} className="mr-auto">
+          Fill the ticked bills
         </Button>
-        {onFill ? (
-          <Button variant="ghost" onPress={onFill}>
-            Fill the ticked bills
-          </Button>
-        ) : null}
-      </div>
+      ) : null}
+      <Button variant="secondary" onPress={onClose}>
+        Cancel
+      </Button>
+      <Button type="submit" form={formId} isDisabled={!isReady} isLoading={isPending}>
+        {isPending ? "Recording…" : "Record payment"}
+      </Button>
     </>
   );
 }
 
-export function PaySupplier({ slug, supplier }: { slug: string; supplier: Supplier }) {
+/** "Fill the ticked bills": only while choosing bills and some are ticked. */
+const fillFor = (form: ReturnType<typeof usePayForm>, bills: PurchaseSummary[]) =>
+  form.choice === "chosen" && form.ticked.size > 0 ? () => form.setAmount(rupeesText(tickedTotal(bills, form.ticked))) : undefined;
+
+export function PaySupplierDialog({ slug, supplier, isOpen, onClose }: { slug: string; supplier: Supplier; isOpen: boolean; onClose: () => void }) {
   const pay = usePaySupplier(slug, supplier.id);
+  const toast = useToast();
+  const formId = useId();
   const open = usePurchases(slug, { supplierId: supplier.id, isOpen: true });
   const form = usePayForm();
-  const [paid, setPaid] = useState<number | null>(null);
   const bills = open.data?.data ?? [];
   const paise = validPaise(form.amount);
-  const problem = form.amount.trim() && paise === null ? "Type an amount in rupees, e.g. 5000 or 4999.50" : undefined;
+  const problem = amountProblem(form.amount, paise);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -111,42 +123,41 @@ export function PaySupplier({ slug, supplier }: { slug: string; supplier: Suppli
       { amountMinor: paise, mode: form.mode, reference: form.reference.trim() || undefined, settle, idempotencyKey: form.key },
       {
         onSuccess: () => {
-          setPaid(paise);
           form.reset();
+          onClose();
+          toast(`Recorded ${formatInr(paise)} paid to ${supplier.name}`);
         },
       },
     );
   }
 
-  const due = supplier.balanceDueMinor;
+  const error = pay.error instanceof ApiError ? pay.error : null;
   return (
-    <Card as="section" title="Record a payment" description="Money you paid this supplier, and the bills it settles.">
-      <form onSubmit={onSubmit} className="flex flex-col gap-5" aria-label="Record a payment to the supplier" noValidate>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Record a payment"
+      description="Money you paid this supplier, and the bills it settles."
+      size="lg"
+      footer={<PayFooter formId={formId} onFill={fillFor(form, bills)} onClose={onClose} isReady={paise !== null} isPending={pay.isPending} />}
+    >
+      <form id={formId} onSubmit={onSubmit} className="flex flex-col gap-5" aria-label="Record a payment to the supplier" noValidate>
         <Segmented label="Paid by" options={PAY_MODES} value={form.mode} onChange={form.setMode} />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextInput
             label="Amount (₹)"
             inputMode="decimal"
             value={form.amount}
-            onChange={(v) => {
-              form.setAmount(v);
-              setPaid(null);
-            }}
-            placeholder={due > 0 ? rupeesText(due) : "0.00"}
+            onChange={form.setAmount}
+            placeholder={supplier.balanceDueMinor > 0 ? rupeesText(supplier.balanceDueMinor) : "0.00"}
             error={problem}
           />
           <TextInput label="Reference (optional)" value={form.reference} onChange={form.setReference} placeholder="UTR or cheque number" />
         </div>
         <Segmented label="Settles" options={CHOICES} value={form.choice} onChange={form.setChoice} />
         {form.choice === "chosen" ? <BillPicker bills={bills} ticked={form.ticked} onToggle={form.toggle} /> : null}
-        <Footer
-          paid={paid}
-          error={pay.error instanceof ApiError ? pay.error : null}
-          isPending={pay.isPending}
-          isReady={paise !== null}
-          onFill={form.choice === "chosen" && form.ticked.size > 0 ? () => form.setAmount(rupeesText(tickedTotal(bills, form.ticked))) : undefined}
-        />
+        {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
       </form>
-    </Card>
+    </Modal>
   );
 }

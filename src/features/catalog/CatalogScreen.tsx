@@ -1,75 +1,79 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Style } from "@/api/retail.types";
-import { CatalogIcon, DeleteIcon, PlusIcon } from "@/assets/icons";
-import { Button, EmptyState, ErrorState, LinkButton, PageHeader, Segmented, Spinner, Table, TableCell, TableRow } from "@/components/ui";
-import { useArchiveStyle, useAttributes, useDeleteStyle, useInstallDomain, useStyles } from "@/hooks/use-store-admin";
+import { ArchiveRestore, CatalogIcon, DeleteIcon, PlusIcon, Upload } from "@/assets/icons";
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Menu,
+  PageHeader,
+  Pagination,
+  Segmented,
+  Table,
+  TableCell,
+  TableLink,
+  TableRow,
+  TableSkeleton,
+  useToast,
+} from "@/components/ui";
+import { useArchiveStyle, useCatalogAttributes, useDeleteStyle, useStyles } from "@/hooks/use-store-admin";
+import { useUrlState } from "@/hooks/use-url-state";
+import { itemSource } from "@/features/shared/search-sources";
+import { SuggestSearch } from "@/features/shared/SuggestSearch";
+import { ImportSheet } from "./ImportScreen";
+import { NewStyleSheet } from "./NewStyleForm";
 import { ApiError } from "@/lib/api-client";
 import { formatInr } from "@/lib/retail";
 
 /*
-  The catalog: first-time setup (install the clothing attributes and GST slabs),
-  then the list of styles. Cost and margin are visible here: managers only.
+  The catalog: the styles as a paged table (a new store gets the clothing attributes and GST slabs by itself the
+  first time, no setup step). "New style" and "Import items" open sheets (?new=1, ?import=1). Cost and margin: managers only.
 */
 
 const PERCENT = 100;
 
+const DEFAULTS = { view: "live", page: "1", new: "", import: "" };
 const COLUMNS = [
   { label: "Code" },
   { label: "Name" },
-  { label: "Category" },
+  { label: "Category", isWide: true },
   { label: "MRP", isNumeric: true },
   { label: "Price", isNumeric: true },
   { label: "Margin", isNumeric: true },
 ];
 
-const NEW_STYLE = (
-  <LinkButton href="/catalog/new" variant="primary" icon={PlusIcon}>
-    New style
-  </LinkButton>
-);
-
-function Setup({ slug }: { slug: string }) {
-  const install = useInstallDomain(slug);
-  return (
-    <EmptyState
-      title="Set up your catalog"
-      icon={CatalogIcon}
-      action={
-        <Button onPress={() => install.mutate("clothing")} isLoading={install.isPending}>
-          {install.isPending ? "Setting up…" : "Set up for a clothing store"}
-        </Button>
-      }
-    >
-      Adds clothing attributes (brand, category, season, fabric, size, colour, fit…) and the apparel GST slabs (5% up to ₹2,500, 18% above). You can change them
-      later.
-    </EmptyState>
-  );
-}
-
 const marginText = (price: number, cost?: number) => (cost && price > 0 ? `${Math.round(((price - cost) / price) * PERCENT)}%` : "—");
 
-function StyleTable({ rows }: { rows: Style[] }) {
+function StyleTable({ rows, footer, onNew }: { rows: Style[]; footer: ReactNode; onNew: () => void }) {
   if (rows.length === 0) {
     return (
-      <EmptyState title="No styles yet" icon={CatalogIcon} action={NEW_STYLE}>
+      <EmptyState
+        title="No styles yet"
+        icon={CatalogIcon}
+        action={
+          <Button icon={PlusIcon} onPress={onNew}>
+            New style
+          </Button>
+        }
+      >
         Add your first style with its sizes and colours; each size and colour gets its own barcode.
       </EmptyState>
     );
   }
   return (
-    <Table caption="Styles" columns={COLUMNS}>
+    <Table caption="Styles" columns={COLUMNS} footer={footer}>
       {rows.map((s) => (
         <TableRow key={s.id}>
           <TableCell>
-            <Link href={`/catalog/${s.id}`} className="font-medium text-fg underline-offset-4 hover:underline">
-              {s.code}
-            </Link>
+            <TableLink href={`/catalog/${s.id}`}>{s.code}</TableLink>
           </TableCell>
           <TableCell className="max-w-64 truncate">{s.name}</TableCell>
-          <TableCell isMuted>{String(s.attributes.category ?? "—")}</TableCell>
+          <TableCell isMuted isWide>
+            {String(s.attributes.category ?? "—")}
+          </TableCell>
           <TableCell isNumeric isMuted>
             {formatInr(s.mrpMinor)}
           </TableCell>
@@ -92,29 +96,50 @@ const VIEWS: Array<{ value: View; label: string }> = [
 function ArchivedRow({ slug, style }: { slug: string; style: Style }) {
   const archive = useArchiveStyle(slug);
   const remove = useDeleteStyle(slug);
-  const error = archive.error ?? remove.error;
+  const toast = useToast();
+  const [isDeleting, setIsDeleting] = useState(false);
   return (
     <TableRow>
       <TableCell className="font-medium">{style.code}</TableCell>
       <TableCell className="max-w-64 truncate">
         {style.name}
-        {error ? <span className="block text-xs font-semibold text-danger">{error.message}</span> : null}
+        {archive.error ? <span className="block text-xs font-semibold text-danger">{archive.error.message}</span> : null}
       </TableCell>
-      <TableCell className="py-1">
-        <span className="flex justify-end gap-1">
-          <Button variant="secondary" size="sm" isLoading={archive.isPending} onPress={() => archive.mutate({ id: style.id, isArchived: false })}>
-            Restore
-          </Button>
-          <Button variant="ghost" size="sm" icon={DeleteIcon} isLoading={remove.isPending} onPress={() => remove.mutate(style.id)}>
-            Delete
-          </Button>
-        </span>
+      <TableCell className="py-1 text-right">
+        <Menu
+          label={`Actions for ${style.code}`}
+          items={[
+            {
+              label: "Restore",
+              icon: ArchiveRestore,
+              onSelect: () => archive.mutate({ id: style.id, isArchived: false }, { onSuccess: () => toast(`${style.code} restored`) }),
+            },
+            { label: "Delete", icon: DeleteIcon, isDanger: true, onSelect: () => setIsDeleting(true) },
+          ]}
+        />
+        <ConfirmDialog
+          isOpen={isDeleting}
+          onClose={() => setIsDeleting(false)}
+          title={`Delete ${style.code} · ${style.name}?`}
+          description="For good. Only a style never sold, bought or stocked can be deleted."
+          confirmLabel="Delete style"
+          isLoading={remove.isPending}
+          error={remove.error?.message}
+          onConfirm={() =>
+            remove.mutate(style.id, {
+              onSuccess: () => {
+                setIsDeleting(false);
+                toast(`${style.code} deleted`);
+              },
+            })
+          }
+        />
       </TableCell>
     </TableRow>
   );
 }
 
-function ArchivedTable({ slug, rows }: { slug: string; rows: Style[] }) {
+function ArchivedTable({ slug, rows, footer }: { slug: string; rows: Style[]; footer: ReactNode }) {
   if (rows.length === 0) {
     return (
       <EmptyState title="Nothing archived" icon={CatalogIcon}>
@@ -123,7 +148,7 @@ function ArchivedTable({ slug, rows }: { slug: string; rows: Style[] }) {
     );
   }
   return (
-    <Table caption="Archived styles" columns={[{ label: "Code" }, { label: "Name" }, { label: "Actions", isLabelHidden: true }]}>
+    <Table caption="Archived styles" columns={[{ label: "Code" }, { label: "Name" }, { label: "Actions", isLabelHidden: true }]} footer={footer}>
       {rows.map((s) => (
         <ArchivedRow key={s.id} slug={slug} style={s} />
       ))}
@@ -131,28 +156,60 @@ function ArchivedTable({ slug, rows }: { slug: string; rows: Style[] }) {
   );
 }
 
+/** Find an item by name, style code or SKU: matches open their style as you type. */
+function ItemFind({ slug }: { slug: string }) {
+  const [text, setText] = useState("");
+  return (
+    <SuggestSearch
+      slug={slug}
+      source={itemSource}
+      className="min-w-56 flex-1"
+      label="Find an item"
+      value={text}
+      onChange={setText}
+      placeholder="Name, style code or SKU"
+    />
+  );
+}
+
 export function CatalogScreen({ slug }: { slug: string }) {
-  const [view, setView] = useState<View>("live");
-  const attributes = useAttributes(slug);
-  const styles = useStyles(slug, 1, view === "archived");
-  const hasStyles = view === "live" && (styles.data?.data.length ?? 0) > 0;
+  const url = useUrlState(DEFAULTS);
+  const view: View = url.get("view") === "archived" ? "archived" : "live";
+  const page = Math.max(1, Number(url.get("page")) || 1);
+  const attributes = useCatalogAttributes(slug);
+  const styles = useStyles(slug, page, view === "archived");
+  const onNew = () => url.set({ new: "1" });
   return (
     <div>
       <PageHeader
         title="Catalog"
         description="Styles with their sizes and colours. Cost and margin are visible to managers only."
         actions={
-          <div className="flex flex-wrap gap-2">
-            <LinkButton href="/catalog/import" variant="secondary">
+          <>
+            <Button variant="secondary" icon={Upload} onPress={() => url.set({ import: "1" })}>
               Import items
-            </LinkButton>
-            {hasStyles ? NEW_STYLE : null}
-          </div>
+            </Button>
+            <Button icon={PlusIcon} onPress={onNew}>
+              New style
+            </Button>
+          </>
         }
       />
-      <div className="flex flex-col gap-6">
-        <Segmented label="Show" options={VIEWS} value={view} onChange={setView} />
-        <CatalogBody slug={slug} attributes={attributes} styles={styles} isArchived={view === "archived"} />
+      <NewStyleSheet slug={slug} isOpen={url.get("new") === "1"} onClose={() => url.set({ new: "" })} />
+      <ImportSheet slug={slug} isOpen={url.get("import") === "1"} onClose={() => url.set({ import: "" })} />
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <ItemFind slug={slug} />
+          <Segmented label="Show" options={VIEWS} value={view} onChange={(next) => url.set({ view: next, page: "1" })} />
+        </div>
+        <CatalogBody
+          slug={slug}
+          attributes={attributes}
+          styles={styles}
+          isArchived={view === "archived"}
+          onNew={onNew}
+          onPage={(p) => url.set({ page: String(p) })}
+        />
       </div>
     </div>
   );
@@ -160,19 +217,22 @@ export function CatalogScreen({ slug }: { slug: string }) {
 
 interface BodyProps {
   slug: string;
-  attributes: ReturnType<typeof useAttributes>;
+  attributes: ReturnType<typeof useCatalogAttributes>;
   styles: ReturnType<typeof useStyles>;
   isArchived: boolean;
+  onNew: () => void;
+  onPage: (page: number) => void;
 }
 
-function CatalogBody({ slug, attributes, styles, isArchived }: BodyProps) {
-  if (attributes.isPending || styles.isPending) return <Spinner label="Loading the catalog" />;
-  const error = attributes.error ?? styles.error;
+function StyleRows({ slug, styles, isArchived, onNew, onPage }: Omit<BodyProps, "attributes">) {
+  const rows = styles.data?.data ?? [];
+  const footer = styles.data ? <Pagination label="Styles" info={styles.data.page} onPage={onPage} /> : null;
+  return isArchived ? <ArchivedTable slug={slug} rows={rows} footer={footer} /> : <StyleTable rows={rows} footer={footer} onNew={onNew} />;
+}
+
+function CatalogBody({ attributes, ...props }: BodyProps) {
+  if (attributes.isPending || props.styles.isPending) return <TableSkeleton caption="Styles" columns={COLUMNS} />;
+  const error = attributes.error ?? props.styles.error;
   if (error) return <ErrorState message={error.message} requestId={error instanceof ApiError ? error.requestId : undefined} />;
-  if ((attributes.data ?? []).length === 0) return <Setup slug={slug} />;
-  return <Rows slug={slug} rows={styles.data?.data ?? []} isArchived={isArchived} />;
-}
-
-function Rows({ slug, rows, isArchived }: { slug: string; rows: Style[]; isArchived: boolean }) {
-  return isArchived ? <ArchivedTable slug={slug} rows={rows} /> : <StyleTable rows={rows} />;
+  return <StyleRows {...props} />;
 }

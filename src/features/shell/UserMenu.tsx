@@ -1,12 +1,12 @@
 "use client";
 
-import { SignOutIcon } from "@/assets/icons";
-import { Button } from "@/components/ui";
+import { HelpIcon, SettingsIcon, SignOutIcon } from "@/assets/icons";
+import { Menu } from "@/components/ui";
 import { useMe } from "@/hooks/use-billing";
 import { useSignOut } from "@/hooks/use-session";
 import { ROLE_LABEL } from "@/lib/retail";
 
-/* The signed-in person at the bottom of the sidebar: initials, name, role, and sign out. */
+/* The signed-in person at the right of the top bar: initials and name; the menu has settings, help and sign out. */
 
 const initialsOf = (name: string) =>
   name
@@ -20,25 +20,26 @@ export function UserMenu({ slug }: { slug: string }) {
   const { data: me } = useMe(slug);
   const signOut = useSignOut();
   if (!me) return null;
+  const name = me.name || me.email;
   return (
-    <div className="flex items-center gap-3 rounded-card border border-line bg-surface-raised p-2 shadow-card">
-      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-sunken text-xs font-semibold text-fg">
-        {initialsOf(me.name || me.email)}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-fg">{me.name || me.email}</span>
-        <span className="block truncate text-xs text-subtle">{ROLE_LABEL[me.role]}</span>
-      </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        label="Sign out"
-        className="px-2"
-        isLoading={signOut.isPending}
-        onPress={() => signOut.mutate(undefined, { onSuccess: () => window.location.assign("/login") })}
-      >
-        {signOut.isPending ? null : <SignOutIcon aria-hidden />}
-      </Button>
-    </div>
+    <Menu
+      label={`Account: ${name}`}
+      trigger={
+        <span className="flex items-center gap-2">
+          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-fg">
+            {initialsOf(name)}
+          </span>
+          <span className="hidden text-left sm:block">
+            <span className="block max-w-32 truncate text-sm font-medium text-fg">{name}</span>
+            <span className="block text-xs text-muted">{ROLE_LABEL[me.role]}</span>
+          </span>
+        </span>
+      }
+      items={[
+        { label: "Settings", icon: SettingsIcon, href: "/settings" },
+        { label: "Help and support", icon: HelpIcon, href: "/support" },
+        { label: "Sign out", icon: SignOutIcon, onSelect: () => signOut.mutate(undefined, { onSuccess: () => window.location.assign("/login") }) },
+      ]}
+    />
   );
 }

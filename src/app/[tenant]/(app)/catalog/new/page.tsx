@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
-import { NewStyleForm } from "@/features/catalog/NewStyleForm";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "New style", robots: { index: false } };
-
-export default async function NewStylePage({ params }: { params: Promise<{ tenant: string }> }) {
-  const { tenant } = await params;
-  return <NewStyleForm slug={tenant} />;
+/* A new style is a sheet over the catalog now (ADR-0004); old links open it there. */
+export default function Page() {
+  redirect("/catalog?new=1");
 }

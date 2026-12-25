@@ -1,20 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Supplier } from "@/api/admin/purchases.api";
 import { SuppliersIcon, PlusIcon, SearchIcon } from "@/assets/icons";
-import { Badge, EmptyState, ErrorState, LinkButton, List, ListRow, PageHeader, Segmented, Spinner, TextInput } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  Pagination,
+  Segmented,
+  Table,
+  TableCell,
+  TableLink,
+  TableRow,
+  TableSkeleton,
+  type TableColumn,
+} from "@/components/ui";
 import { useSuppliers } from "@/hooks/use-purchases";
-import { useUrlState } from "@/hooks/use-url-state";
+import { useUrlDialog, useUrlState } from "@/hooks/use-url-state";
+import { supplierSource } from "@/features/shared/search-sources";
+import { SuggestSearch } from "@/features/shared/SuggestSearch";
+import { SupplierFormDialog } from "./SupplierForm";
 import { ApiError } from "@/lib/api-client";
 import { balanceText } from "./purchase-labels";
 
 /*
   Suppliers: search by name, phone or GSTIN; "We owe" puts the largest balances first. Search and
-  filter live in the URL. Owners and managers only.
+  filter and page live in the URL; "Add supplier" opens a dialog (?new=1). Owners and managers only.
 */
 
-const DEFAULTS = { q: "", show: "all" };
+const DEFAULTS = { q: "", show: "all", page: "1" };
+const COLUMNS: TableColumn[] = [
+  { label: "Supplier" },
+  { label: "Phone", isWide: true },
+  { label: "GSTIN", isWide: true },
+  { label: "Balance", isNumeric: true },
+];
 const SEARCH_DELAY_MS = 300;
 const SHOW = [
   { value: "all", label: "All" },
@@ -23,26 +46,27 @@ const SHOW = [
 
 type Show = (typeof SHOW)[number]["value"];
 
-function SupplierRows({ rows }: { rows: Supplier[] }) {
+function SupplierRows({ rows, footer }: { rows: Supplier[]; footer: ReactNode }) {
   return (
-    <List label="Suppliers">
+    <Table caption="Suppliers" columns={COLUMNS} footer={footer}>
       {rows.map((s) => (
-        <ListRow
-          key={s.id}
-          href={`/suppliers/${s.id}`}
-          icon={SuppliersIcon}
-          title={s.name}
-          meta={[s.phone || null, s.gstin ? `GSTIN ${s.gstin}` : null].filter(Boolean).join(" · ") || "No contact details"}
-          trailing={
-            s.balanceDueMinor === 0 ? (
-              <Badge>Settled</Badge>
-            ) : (
-              <span className="text-sm font-semibold text-fg tabular-nums">{balanceText(s.balanceDueMinor)}</span>
-            )
-          }
-        />
+        <TableRow key={s.id}>
+          <TableCell>
+            <TableLink href={`/suppliers/${s.id}`}>{s.name}</TableLink>
+            {s.contactName ? <span className="block text-xs text-subtle">{s.contactName}</span> : null}
+          </TableCell>
+          <TableCell isMuted isWide className="tabular-nums">
+            {s.phone || "—"}
+          </TableCell>
+          <TableCell isMuted isWide className="font-mono text-xs">
+            {s.gstin ?? "—"}
+          </TableCell>
+          <TableCell isNumeric>
+            {s.balanceDueMinor === 0 ? <Badge>Settled</Badge> : <span className="font-semibold">{balanceText(s.balanceDueMinor)}</span>}
+          </TableCell>
+        </TableRow>
       ))}
-    </List>
+    </Table>
   );
 }
 
@@ -58,8 +82,8 @@ function useSearch(initial: string, onSearch: (q: string) => void) {
   return [text, setText] as const;
 }
 
-function Results({ rows, q, show }: { rows: Supplier[]; q: string; show: Show }) {
-  if (rows.length > 0) return <SupplierRows rows={rows} />;
+function Results({ rows, q, show, footer, onAdd }: { rows: Supplier[]; q: string; show: Show; footer: ReactNode; onAdd: () => void }) {
+  if (rows.length > 0) return <SupplierRows rows={rows} footer={footer} />;
   if (q) {
     return (
       <EmptyState title={`No supplier matches “${q}”`} icon={SearchIcon}>
@@ -73,9 +97,9 @@ function Results({ rows, q, show }: { rows: Supplier[]; q: string; show: Show })
       icon={SuppliersIcon}
       action={
         show === "due" ? undefined : (
-          <LinkButton href="/suppliers/new" icon={PlusIcon}>
+          <Button icon={PlusIcon} onPress={onAdd}>
             Add a supplier
-          </LinkButton>
+          </Button>
         )
       }
     >
@@ -94,36 +118,46 @@ export function SupplierList({ slug }: { slug: string }) {
   const url = useUrlState(DEFAULTS);
   const q = url.get("q");
   const show: Show = url.get("show") === "due" ? "due" : "all";
-  const [text, setText] = useSearch(q, (next) => url.set({ q: next }));
-  const { data, error, isPending } = useSuppliers(slug, { q: q || undefined, hasDue: show === "due" });
+  const [text, setText] = useSearch(q, (next) => url.set({ q: next, page: "1" }));
+  const page = Math.max(1, Number(url.get("page")) || 1);
+  const dialog = useUrlDialog("new");
+  const { data, error, isPending } = useSuppliers(slug, { q: q || undefined, hasDue: show === "due", page });
   return (
     <div>
       <PageHeader
         title="Suppliers"
         description="Who you buy from, and what you owe each of them."
         actions={
-          <LinkButton href="/suppliers/new" icon={PlusIcon}>
+          <Button icon={PlusIcon} onPress={dialog.open}>
             Add supplier
-          </LinkButton>
+          </Button>
         }
       />
-      <div className="flex flex-col gap-6">
+      <SupplierFormDialog slug={slug} isOpen={dialog.isOpen} onClose={dialog.close} />
+      <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-end gap-3">
-          <TextInput
+          <SuggestSearch
+            slug={slug}
+            source={supplierSource}
             className="min-w-56 flex-1"
             label="Search suppliers"
-            isLabelHidden
-            type="search"
-            icon={SearchIcon}
             value={text}
             onChange={setText}
             placeholder="Name, phone or GSTIN"
           />
-          <Segmented label="Show" options={[...SHOW]} value={show} onChange={(next) => url.set({ show: next })} />
+          <Segmented label="Show" options={[...SHOW]} value={show} onChange={(next) => url.set({ show: next, page: "1" })} />
         </div>
-        {isPending ? <Spinner label="Loading suppliers" /> : null}
+        {isPending ? <TableSkeleton caption="Suppliers" columns={COLUMNS} /> : null}
         {errorOf(error)}
-        {data ? <Results rows={data.data} q={q} show={show} /> : null}
+        {data ? (
+          <Results
+            rows={data.data}
+            q={q}
+            show={show}
+            onAdd={dialog.open}
+            footer={<Pagination label="Suppliers" info={data.page} onPage={(p) => url.set({ page: String(p) })} />}
+          />
+        ) : null}
       </div>
     </div>
   );

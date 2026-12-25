@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
-import { StockAdjust } from "@/features/stock/StockAdjust";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Adjust stock", robots: { index: false } };
-
-export default async function AdjustStockPage({ params }: { params: Promise<{ tenant: string }> }) {
-  const { tenant } = await params;
-  return <StockAdjust slug={tenant} />;
+/* Adjusting stock is a sheet over the stock list now (ADR-0004); old links open it there. */
+export default function Page() {
+  redirect("/stock?adjust=1");
 }

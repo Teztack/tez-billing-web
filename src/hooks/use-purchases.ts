@@ -32,7 +32,7 @@ function useRefreshAll(slug: string) {
   return () => Promise.all(AFFECTED.map((key) => client.invalidateQueries({ queryKey: [key, slug] })));
 }
 
-export const useSuppliers = (slug: string, filter: { q?: string; hasDue?: boolean; pageSize?: number }) =>
+export const useSuppliers = (slug: string, filter: { q?: string; hasDue?: boolean; page?: number; pageSize?: number }) =>
   useQuery({ queryKey: [SUPPLIERS, slug, filter], queryFn: () => listSuppliers(slug, filter), placeholderData: keepPreviousData });
 
 export const useSupplierLedger = (slug: string, id: string) => useQuery({ queryKey: [SUPPLIERS, slug, "one", id], queryFn: () => getSupplierLedger(slug, id) });
@@ -61,8 +61,10 @@ export function usePaySupplier(slug: string, id: string) {
   });
 }
 
-export const usePurchases = (slug: string, filter: { q?: string; status?: string; supplierId?: string; isOpen?: boolean; isOverdue?: boolean }) =>
-  useQuery({ queryKey: [PURCHASES, slug, filter], queryFn: () => listPurchases(slug, filter), placeholderData: keepPreviousData });
+export const usePurchases = (
+  slug: string,
+  filter: { q?: string; status?: string; supplierId?: string; isOpen?: boolean; isOverdue?: boolean; page?: number },
+) => useQuery({ queryKey: [PURCHASES, slug, filter], queryFn: () => listPurchases(slug, filter), placeholderData: keepPreviousData });
 
 export const usePurchase = (slug: string, id: string) => useQuery({ queryKey: [PURCHASES, slug, "one", id], queryFn: () => getPurchase(slug, id) });
 

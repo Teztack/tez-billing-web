@@ -30,6 +30,8 @@ export interface ButtonProps {
   isLoading?: boolean;
   isFullWidth?: boolean;
   onPress?: () => void;
+  /** The id of the form this submit button belongs to (a dialog footer submitting the form in its body). */
+  form?: string;
   className?: string;
 }
 
@@ -80,11 +82,20 @@ export function Button({
   isLoading,
   isFullWidth,
   onPress,
+  form,
   className,
 }: ButtonProps) {
   const classes = buttonClasses(variant, size, cx(isFullWidth && "w-full", className));
   return (
-    <button type={type} disabled={isDisabled || isLoading} aria-busy={isLoading || undefined} aria-label={label} onClick={onPress} className={classes}>
+    <button
+      type={type}
+      form={form}
+      disabled={isDisabled || isLoading}
+      aria-busy={isLoading || undefined}
+      aria-label={label}
+      onClick={onPress}
+      className={classes}
+    >
       <Content icon={icon} isLoading={isLoading}>
         {children}
       </Content>

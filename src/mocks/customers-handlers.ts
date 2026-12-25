@@ -20,7 +20,7 @@ const customers = new Map<string, Customer>();
 const ledgers = new Map<string, LedgerEntry[]>();
 
 const seedAt = new Date(Date.now() - SEED_DAYS_AGO * DAY_MS).toISOString();
-const CREDIT_FIELDS = { creditLimitMinor: 0, openingBalanceMinor: 0, isArchived: false };
+const CREDIT_FIELDS = { creditLimitMinor: 0, openingBalanceMinor: 0, isArchived: false, address: null };
 const LEDGER_FIELDS = { receiptNumber: null, voidReason: null };
 
 customers.set("c-priya", {

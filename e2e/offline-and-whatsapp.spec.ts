@@ -16,16 +16,20 @@ test("the owner renames a phone, removes it, and restores it", async ({ page }) 
   await signIn(page);
   const devices = page.getByRole("table", { name: "Billing devices" });
   await expect(devices).toContainText("ACMA/26-27/00042");
-  await devices.getByRole("button", { name: "Rename" }).click();
-  await page.getByLabel("Device name").fill("Front counter");
-  await page.getByRole("button", { name: "Save" }).click();
+  await devices.getByRole("button", { name: /^Actions for / }).click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  const rename = page.getByRole("dialog", { name: /^Rename phone/ });
+  await rename.getByLabel("Device name").fill("Front counter");
+  await rename.getByRole("button", { name: "Save" }).click();
   await expect(devices).toContainText("Front counter");
-  await devices.getByRole("button", { name: "Remove" }).click();
-  const confirm = devices.getByRole("alert");
+  await devices.getByRole("button", { name: "Actions for Front counter" }).click();
+  await page.getByRole("menuitem", { name: "Remove" }).click();
+  const confirm = page.getByRole("dialog", { name: "Remove Front counter?" });
   await expect(confirm).toContainText("Bills it hasn’t synced yet will be refused");
   await confirm.getByRole("button", { name: "Remove" }).click();
   await expect(devices).toContainText("Removed");
-  await devices.getByRole("button", { name: "Restore" }).click();
+  await devices.getByRole("button", { name: "Actions for Front counter" }).click();
+  await page.getByRole("menuitem", { name: "Restore" }).click();
   await expect(devices).not.toContainText("Removed");
 });
 
@@ -45,7 +49,8 @@ test("a bill a phone flagged offline is reviewed from the Needs review list", as
 test("a bill goes to the customer on WhatsApp and shows how far it got", async ({ page }) => {
   await page.goto("/bills/b-offline-1");
   await signIn(page);
-  const card = page.locator("section").filter({ has: page.getByRole("heading", { name: "Send on WhatsApp" }) });
+  await page.getByRole("button", { name: "WhatsApp" }).click();
+  const card = page.getByRole("dialog", { name: "Send on WhatsApp" });
   await expect(card).toBeVisible();
   await card.getByLabel("Customer's mobile").fill("98765 43210");
   await card.getByRole("button", { name: "Send on WhatsApp" }).click();

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { AttributeDefinition } from "@/api/retail.types";
-import { Card, cx, inputClass } from "@/components/ui";
+import { cx, FormSection, inputClass } from "@/components/ui";
 
 /*
   The variant grid: for each axis (size, color, fit…) pick values. Enum axes are
@@ -74,11 +74,7 @@ export const variantCount = (grid: Grid): number => {
 export function GridPicker({ axes, grid, onChange }: { axes: AttributeDefinition[]; grid: Grid; onChange: (grid: Grid) => void }) {
   const set = (key: string, values: string[]) => onChange({ ...grid, [key]: values });
   return (
-    <Card
-      as="section"
-      title={`Sizes and colours · ${variantCount(grid)} variants`}
-      description="Every combination becomes a variant with its own SKU and barcode."
-    >
+    <FormSection title={`Sizes and colours · ${variantCount(grid)} variants`} description="Every combination becomes a variant with its own SKU and barcode.">
       <div className="flex flex-col gap-5">
         {axes.map((axis) =>
           axis.type === "enum" ? (
@@ -88,6 +84,6 @@ export function GridPicker({ axes, grid, onChange }: { axes: AttributeDefinition
           ),
         )}
       </div>
-    </Card>
+    </FormSection>
   );
 }

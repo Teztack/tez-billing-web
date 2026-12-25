@@ -30,7 +30,7 @@ export function Card({
   return (
     <Tag
       className={cx(
-        "rounded-card border border-line bg-surface-raised shadow-card",
+        "tz-card rounded-card border border-line bg-surface-raised shadow-card",
         PADDING[padding],
         isInteractive && "relative transition-[border-color,box-shadow] duration-150 focus-within:border-line-strong hover:border-line-strong hover:shadow-pop",
         className,

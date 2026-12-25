@@ -2,62 +2,150 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ReturnsIcon } from "@/assets/icons";
-import { Card, EmptyState, List, ListRow, PageHeader, SectionHeader, Spinner } from "@/components/ui";
+import type { CreditNote } from "@/api/account/returns.api";
+import { PlusIcon, ReturnsIcon } from "@/assets/icons";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  Modal,
+  PageHeader,
+  Pagination,
+  Table,
+  TableCell,
+  TableLink,
+  TableRow,
+  TableSkeleton,
+  useToast,
+  type TableColumn,
+} from "@/components/ui";
 import { useCreditNotes } from "@/hooks/use-returns";
+import { useUrlDialog, useUrlState } from "@/hooks/use-url-state";
+import { pageOfRows } from "@/lib/paging";
 import { formatInr } from "@/lib/retail";
 import { FindBill } from "./FindBill";
 import { REFUND_LABEL } from "./return-labels";
 import { ReturnForm } from "./ReturnForm";
 
 /*
-  Returns and exchanges: find the original bill, choose what comes back, and
-  record it as a GST credit note. Recent credit notes on the right.
+  Returns and exchanges: the recent credit notes as a table (paged here; the API sends the latest 50), and
+  "New return" opens a sheet (?new=1): find the original bill, choose what comes back, and record it as a GST
+  credit note.
 */
 
-function RecentNotes({ slug }: { slug: string }) {
-  const { data, isPending } = useCreditNotes(slug);
-  if (isPending) return <Spinner label="Loading credit notes" />;
-  if (!data || data.length === 0) {
+const DEFAULTS = { page: "1" };
+const COLUMNS: TableColumn[] = [
+  { label: "Credit note" },
+  { label: "Date", isWide: true },
+  { label: "Refund" },
+  { label: "Left to use", isNumeric: true, isWide: true },
+  { label: "Total", isNumeric: true },
+];
+
+const dateText = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { dateStyle: "medium" });
+
+function NoteRow({ n }: { n: CreditNote }) {
+  return (
+    <TableRow>
+      <TableCell>
+        <TableLink href={`/returns/${n.id}`}>{n.number}</TableLink>
+      </TableCell>
+      <TableCell isMuted isWide className="whitespace-nowrap">
+        {dateText(n.createdAt)}
+      </TableCell>
+      <TableCell isMuted>{REFUND_LABEL[n.refundMode]}</TableCell>
+      <TableCell isNumeric isWide>
+        {n.balanceMinor > 0 ? formatInr(n.balanceMinor) : <Badge>Used</Badge>}
+      </TableCell>
+      <TableCell isNumeric className="font-medium">
+        {formatInr(n.totalMinor)}
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function RecentNotes({ slug, page, onPage, onNew }: { slug: string; page: number; onPage: (p: number) => void; onNew: () => void }) {
+  const { data, error, isPending } = useCreditNotes(slug);
+  if (isPending) return <TableSkeleton caption="Recent credit notes" columns={COLUMNS} />;
+  if (error) return <ErrorState message={error.message} />;
+  if (data.length === 0) {
     return (
-      <EmptyState title="No returns yet" icon={ReturnsIcon}>
+      <EmptyState
+        title="No returns yet"
+        icon={ReturnsIcon}
+        action={
+          <Button icon={PlusIcon} onPress={onNew}>
+            New return
+          </Button>
+        }
+      >
         Credit notes you issue appear here, ready to print or use for an exchange.
       </EmptyState>
     );
   }
+  const { rows, info } = pageOfRows(data, page);
   return (
-    <List label="Recent credit notes">
-      {data.map((n) => (
-        <ListRow
-          key={n.id}
-          href={`/returns/${n.id}`}
-          title={n.number}
-          meta={`${REFUND_LABEL[n.refundMode]}${n.balanceMinor > 0 ? ` · ${formatInr(n.balanceMinor)} left` : ""}`}
-          trailing={<span className="text-sm font-medium text-fg tabular-nums">{formatInr(n.totalMinor)}</span>}
-        />
+    <Table caption="Recent credit notes" columns={COLUMNS} footer={<Pagination label="Credit notes" info={info} onPage={onPage} />}>
+      {rows.map((n) => (
+        <NoteRow key={n.id} n={n} />
       ))}
-    </List>
+    </Table>
+  );
+}
+
+function NewReturnSheet({ slug, isOpen, onClose }: { slug: string; isOpen: boolean; onClose: () => void }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [billId, setBillId] = useState<string | null>(null);
+  const close = () => {
+    setBillId(null);
+    onClose();
+  };
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={close}
+      side="right"
+      size="lg"
+      title="New return"
+      description="Scan or type the invoice number, or the customer's phone. Then choose what comes back."
+    >
+      <div className="flex flex-col gap-5">
+        <FindBill slug={slug} onPick={setBillId} />
+        {billId ? (
+          <ReturnForm
+            key={billId}
+            slug={slug}
+            billId={billId}
+            onDone={(id) => {
+              toast("Credit note saved");
+              router.push(`/returns/${id}`);
+            }}
+          />
+        ) : null}
+      </div>
+    </Modal>
   );
 }
 
 export function ReturnsScreen({ slug }: { slug: string }) {
-  const router = useRouter();
-  const [billId, setBillId] = useState<string | null>(null);
+  const url = useUrlState(DEFAULTS);
+  const dialog = useUrlDialog("new");
+  const page = Math.max(1, Number(url.get("page")) || 1);
   return (
     <div>
-      <PageHeader title="Returns and exchanges" description="Find the bill, choose what comes back, refund it or give a credit note for an exchange." />
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-8">
-        <Card as="section" title="Return items" description="Scan or type the invoice number, or the customer's phone.">
-          <div className="flex flex-col gap-4">
-            <FindBill slug={slug} onPick={setBillId} />
-            {billId ? <ReturnForm key={billId} slug={slug} billId={billId} onDone={(id) => router.push(`/returns/${id}`)} /> : null}
-          </div>
-        </Card>
-        <section aria-labelledby="recent-notes-heading">
-          <SectionHeader id="recent-notes-heading" title="Recent credit notes" description="Open one to print it or use it for an exchange." />
-          <RecentNotes slug={slug} />
-        </section>
-      </div>
+      <PageHeader
+        title="Returns and exchanges"
+        description="Find the bill, choose what comes back, refund it or give a credit note for an exchange."
+        actions={
+          <Button icon={PlusIcon} onPress={dialog.open}>
+            New return
+          </Button>
+        }
+      />
+      <NewReturnSheet slug={slug} isOpen={dialog.isOpen} onClose={dialog.close} />
+      <RecentNotes slug={slug} page={page} onPage={(p) => url.set({ page: String(p) })} onNew={dialog.open} />
     </div>
   );
 }

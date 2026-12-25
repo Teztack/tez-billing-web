@@ -83,6 +83,12 @@ export const whatsappHandlers = [
   ...zone("public", "/e-bills/:token").map((p) =>
     http.get(p, ({ params }) => (params.token === MOCK_EBILL_TOKEN ? HttpResponse.json({ data: sampleEBill() }) : notFound("Bill"))),
   ),
+  // Every bill's e-bill link is the one mock token (the API makes a fresh one each time)
+  ...zone("account", "/bills/:id/link").map((p) =>
+    http.post(p, () =>
+      HttpResponse.json({ data: { url: `http://acme.localhost/b/${MOCK_EBILL_TOKEN}`, expiresAt: "2027-12-31T00:00:00.000Z" } }, { status: 201 }),
+    ),
+  ),
   ...zone("account", "/bills/:id/messages").map((p) => http.get(p, ({ params }) => HttpResponse.json({ data: messages.get(String(params.id)) ?? [] }))),
   ...zone("account", "/bills/:id/whatsapp").map((p) =>
     http.post(p, async ({ params, request }) => {

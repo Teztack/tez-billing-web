@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { StoreSettings } from "@/api/retail.types";
 import { formatInr, formatPercent } from "@/lib/retail";
 import type { InvoiceView } from "./invoice-view";
@@ -37,6 +38,19 @@ function Title({ view, storeName }: { view: InvoiceView; storeName: string }) {
   );
 }
 
+function BilledTo({ view }: { view: InvoiceView }) {
+  const buyer = view.buyer;
+  return (
+    <div>
+      <Label>Billed to</Label>
+      <p className="font-semibold text-fg">{buyer ? buyer.name || "Customer" : "Walk-in customer"}</p>
+      {buyer?.address ? <p className="whitespace-pre-line text-muted">{buyer.address}</p> : null}
+      {buyer ? <p className="text-muted">{buyer.phone}</p> : null}
+      {buyer?.gstin ? <p className="text-muted">GSTIN {buyer.gstin}</p> : null}
+    </div>
+  );
+}
+
 function Parties({ view, store, storeName }: { view: InvoiceView; store: InvoiceStore; storeName: string }) {
   return (
     <div className="grid grid-cols-2 gap-4 text-xs">
@@ -47,12 +61,7 @@ function Parties({ view, store, storeName }: { view: InvoiceView; store: Invoice
         {store.address ? <p className="whitespace-pre-line text-muted">{store.address}</p> : null}
         {store.phone ? <p className="text-muted">{store.phone}</p> : null}
       </div>
-      <div>
-        <Label>Billed to</Label>
-        <p className="font-semibold text-fg">{view.buyer ? view.buyer.name || "Customer" : "Walk-in customer"}</p>
-        {view.buyer ? <p className="text-muted">{view.buyer.phone}</p> : null}
-        {view.buyer?.gstin ? <p className="text-muted">GSTIN {view.buyer.gstin}</p> : null}
-      </div>
+      <BilledTo view={view} />
       <div>
         <Label>Date issued</Label>
         <p className="font-semibold text-fg">{dateText(view.issuedAt)}</p>
@@ -161,7 +170,7 @@ function Footer({ view }: { view: InvoiceView }) {
   );
 }
 
-export function InvoiceDocument({ view, store, storeName }: { view: InvoiceView; store: InvoiceStore; storeName: string }) {
+export function InvoiceDocument({ view, store, storeName, extras }: { view: InvoiceView; store: InvoiceStore; storeName: string; extras?: ReactNode }) {
   return (
     <article
       aria-label={`Invoice ${view.number ?? "preview"}`}
@@ -172,6 +181,7 @@ export function InvoiceDocument({ view, store, storeName }: { view: InvoiceView;
       <Lines view={view} />
       <Totals view={view} />
       <Footer view={view} />
+      {extras}
     </article>
   );
 }

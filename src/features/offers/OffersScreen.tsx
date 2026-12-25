@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import type { Offer } from "@/api/admin/offers.api";
-import { OffersIcon, PlusIcon } from "@/assets/icons";
-import { Badge, Button, Checkbox, EmptyState, ErrorState, PageHeader, Spinner, Table, TableCell, TableRow } from "@/components/ui";
+import { OffersIcon, Pencil, Play, PlusIcon, StopCircle } from "@/assets/icons";
+import { Badge, Button, Checkbox, EmptyState, ErrorState, Menu, PageHeader, Table, TableCell, TableRow, TableSkeleton, useToast } from "@/components/ui";
 import { useArchiveOffer, useOffers } from "@/hooks/use-offers";
 import { ApiError } from "@/lib/api-client";
 import { OfferEditor } from "./OfferEditor";
@@ -15,7 +15,13 @@ import { ruleText, targetText } from "./offer-form";
   gives by hand replaces it. Stopping an offer keeps it on the bills that used it.
 */
 
-const COLUMNS = [{ label: "Offer" }, { label: "Applies to" }, { label: "When" }, { label: "Coupon" }, { label: "Actions", isLabelHidden: true }];
+const COLUMNS = [
+  { label: "Offer" },
+  { label: "Applies to", isWide: true },
+  { label: "When" },
+  { label: "Coupon", isWide: true },
+  { label: "Actions", isLabelHidden: true },
+];
 
 /** YYYY-MM-DD on this computer's clock (the store's day). */
 const todayIso = () => new Date().toLocaleDateString("en-CA");
@@ -32,21 +38,28 @@ function statusOf(offer: Offer, today: string): { label: string; tone: "success"
 
 function OfferRow({ slug, offer, today, onEdit }: { slug: string; offer: Offer; today: string; onEdit: () => void }) {
   const archive = useArchiveOffer(slug);
+  const toast = useToast();
   const status = statusOf(offer, today);
+  const toggle = () =>
+    archive.mutate({ id: offer.id, isArchived: !offer.isArchived }, { onSuccess: () => toast(offer.isArchived ? "Offer started again" : "Offer stopped") });
   return (
     <TableRow>
       <TableCell>
-        <span className="font-medium text-fg">{offer.name}</span>
+        <button type="button" onClick={onEdit} className="text-left font-medium text-fg hover:underline">
+          {offer.name}
+        </button>
         <span className="block text-xs text-subtle">{ruleText(offer.rule)}</span>
       </TableCell>
-      <TableCell isMuted>{targetText(offer)}</TableCell>
+      <TableCell isMuted isWide>
+        {targetText(offer)}
+      </TableCell>
       <TableCell isMuted>
         {dateText(offer.startsOn)} – {offer.endsOn ? dateText(offer.endsOn) : "until stopped"}
         <span className="mt-1 block">
           <Badge tone={status.tone}>{status.label}</Badge>
         </span>
       </TableCell>
-      <TableCell className="tabular-nums">
+      <TableCell isWide className="tabular-nums">
         {offer.couponCode ? (
           <>
             <span className="font-semibold">{offer.couponCode}</span>
@@ -58,24 +71,43 @@ function OfferRow({ slug, offer, today, onEdit }: { slug: string; offer: Offer; 
           <span className="text-subtle">Automatic</span>
         )}
       </TableCell>
-      <TableCell>
-        <div className="flex gap-1">
-          <Button variant="ghost" size="sm" onPress={onEdit}>
-            Change
-          </Button>
-          <Button variant="ghost" size="sm" isLoading={archive.isPending} onPress={() => archive.mutate({ id: offer.id, isArchived: !offer.isArchived })}>
-            {offer.isArchived ? "Start again" : "Stop"}
-          </Button>
-        </div>
+      <TableCell className="py-2 text-right">
+        <Menu
+          label={`Actions for ${offer.name}`}
+          items={[
+            { label: "Change", icon: Pencil, onSelect: onEdit },
+            offer.isArchived ? { label: "Start again", icon: Play, onSelect: toggle } : { label: "Stop", icon: StopCircle, onSelect: toggle },
+          ]}
+        />
       </TableCell>
     </TableRow>
   );
 }
 
-function OfferList({ slug, offers, today, onEdit }: { slug: string; offers: Offer[]; today: string; onEdit: (offer: Offer) => void }) {
+function OfferList({
+  slug,
+  offers,
+  today,
+  onEdit,
+  onNew,
+}: {
+  slug: string;
+  offers: Offer[];
+  today: string;
+  onEdit: (offer: Offer) => void;
+  onNew: () => void;
+}) {
   if (offers.length === 0) {
     return (
-      <EmptyState title="No offers yet" icon={OffersIcon}>
+      <EmptyState
+        title="No offers yet"
+        icon={OffersIcon}
+        action={
+          <Button icon={PlusIcon} onPress={onNew}>
+            New offer
+          </Button>
+        }
+      >
         Create one — 20% off kurtas, buy 2 get 1, spend ₹3,000 get ₹300 off — and the counter applies it by itself.
       </EmptyState>
     );
@@ -111,17 +143,17 @@ export function OffersScreen({ slug }: { slug: string }) {
         title="Offers"
         description="Applied by themselves at the counter: the best one for each item. Coupons apply when typed."
         actions={
-          <Button icon={PlusIcon} onPress={() => setEditing("new")} isDisabled={editing !== null}>
+          <Button icon={PlusIcon} onPress={() => setEditing("new")}>
             New offer
           </Button>
         }
       />
-      <div className="flex flex-col gap-6">
-        {editor}
+      {editor}
+      <div className="flex flex-col gap-5">
         <Checkbox label="Show stopped offers" isChecked={isShowingStopped} onChange={setIsShowingStopped} />
-        {offers.isPending ? <Spinner label="Loading offers" /> : null}
+        {offers.isPending ? <TableSkeleton caption="Offers" columns={COLUMNS} /> : null}
         {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
-        {offers.data ? <OfferList slug={slug} offers={offers.data} today={today} onEdit={setEditing} /> : null}
+        {offers.data ? <OfferList slug={slug} offers={offers.data} today={today} onEdit={setEditing} onNew={() => setEditing("new")} /> : null}
       </div>
     </div>
   );

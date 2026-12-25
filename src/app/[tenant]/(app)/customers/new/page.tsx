@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
-import { CustomerForm } from "@/features/customers/CustomerForm";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Add a customer", robots: { index: false } };
-
-export default async function NewCustomerPage({ params }: { params: Promise<{ tenant: string }> }) {
-  const { tenant } = await params;
-  return <CustomerForm slug={tenant} />;
+/* Adding a customer is a dialog on the customer list now (ADR-0004); old links open it there. */
+export default function NewCustomerPage() {
+  redirect("/customers?new=1");
 }

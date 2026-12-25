@@ -1,17 +1,19 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import type { ReceivedPayment } from "@/api/account/billing.api";
 import type { CreditPaymentMode, Customer } from "@/api/retail.types";
 import { PrintIcon } from "@/assets/icons";
-import { Button, Card, Checkbox, ErrorState, LinkButton, Segmented, SuccessNotice, TextInput } from "@/components/ui";
+import { Button, Checkbox, ErrorState, LinkButton, Modal, Segmented, SuccessNotice, TextInput } from "@/components/ui";
 import { useReceivePayment } from "@/hooks/use-customers";
+import { useRemembered } from "@/hooks/use-remembered";
 import { ApiError } from "@/lib/api-client";
 import { formatInr, parseRupees, rupeesText } from "@/lib/retail";
 
 /*
   Money a customer pays: back against what they owe, or ahead (an advance) for later bills. More than they
   owe has to be ticked as an advance, so a typo does not become one. Each payment gets a receipt to print.
+  A dialog on the customer page; it stays open after recording to offer the receipt.
 */
 
 const MODES: Array<{ value: CreditPaymentMode; label: string }> = [
@@ -42,10 +44,11 @@ function Received({ customerId, payment }: { customerId: string; payment: Receiv
   );
 }
 
-export function RecordPayment({ slug, customer }: { slug: string; customer: Customer }) {
+export function RecordPaymentDialog({ slug, customer, isOpen, onClose }: { slug: string; customer: Customer; isOpen: boolean; onClose: () => void }) {
+  const formId = useId();
   const receive = useReceivePayment(slug, customer.id);
   const [amount, setAmount] = useState("");
-  const [mode, setMode] = useState<CreditPaymentMode>("cash");
+  const [mode, setMode] = useRemembered<CreditPaymentMode>("customer-payment.mode", "cash");
   const [reference, setReference] = useState("");
   const [isAdvance, setIsAdvance] = useState(false);
   const [key, setKey] = useState(() => crypto.randomUUID());
@@ -73,12 +76,30 @@ export function RecordPayment({ slug, customer }: { slug: string; customer: Cust
 
   const error = receive.error instanceof ApiError ? receive.error : null;
   return (
-    <Card
-      as="section"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
       title="Record a payment"
-      description={due > 0 ? "Money the customer pays back, or ahead for later bills." : "Money the customer pays ahead, for later bills."}
+      description={
+        due > 0 ? `Owes ${formatInr(due)}. Money the customer pays back, or ahead for later bills.` : "Money the customer pays ahead, for later bills."
+      }
+      footer={
+        <>
+          {due > 0 ? (
+            <Button variant="ghost" onPress={() => setAmount(rupeesText(due))} className="mr-auto">
+              Fill the full {formatInr(due)}
+            </Button>
+          ) : null}
+          <Button variant="secondary" onPress={onClose}>
+            {received ? "Done" : "Cancel"}
+          </Button>
+          <Button type="submit" form={formId} isDisabled={!amount.trim() || Boolean(problem)} isLoading={receive.isPending}>
+            {receive.isPending ? "Recording…" : "Record payment"}
+          </Button>
+        </>
+      }
     >
-      <form onSubmit={onSubmit} className="flex flex-col gap-5" aria-label="Record a payment" noValidate>
+      <form id={formId} onSubmit={onSubmit} className="flex flex-col gap-5" aria-label="Record a payment" noValidate>
         <Segmented label="Paid by" options={MODES} value={mode} onChange={setMode} />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextInput
@@ -97,17 +118,7 @@ export function RecordPayment({ slug, customer }: { slug: string; customer: Cust
         <Checkbox label="Keep the rest as an advance" hint="When they pay more than they owe" isChecked={isAdvance} onChange={setIsAdvance} />
         {received ? <Received customerId={customer.id} payment={received} /> : null}
         {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" isDisabled={!amount.trim() || Boolean(problem)} isLoading={receive.isPending}>
-            {receive.isPending ? "Recording…" : "Record payment"}
-          </Button>
-          {due > 0 ? (
-            <Button variant="ghost" onPress={() => setAmount(rupeesText(due))}>
-              Fill the full {formatInr(due)}
-            </Button>
-          ) : null}
-        </div>
       </form>
-    </Card>
+    </Modal>
   );
 }

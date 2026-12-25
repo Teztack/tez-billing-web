@@ -4,14 +4,15 @@ import { useState, type ChangeEvent } from "react";
 import type { ImportResult } from "@/api/admin/retail-admin.api";
 import type { AttributeDefinition } from "@/api/retail.types";
 import { Download } from "@/assets/icons";
-import { Button, Card, cx, ErrorState, inputClass, LinkButton, PageHeader, Spinner, SuccessNotice, Table, TableCell, TableRow } from "@/components/ui";
-import { useAttributes, useImportCatalog } from "@/hooks/use-store-admin";
+import { Button, cx, ErrorState, FormSection, inputClass, Modal, Spinner, SuccessNotice, Table, TableCell, TableRow } from "@/components/ui";
+import { useCatalogAttributes, useImportCatalog } from "@/hooks/use-store-admin";
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { rowsFromCsv, templateHeader, type ImportRow, type RowProblem } from "./import-rows";
 
 /*
   Import items and opening stock from a spreadsheet: get the template, fill it in Excel (one row per size and
   colour), save as CSV, then check the file and import it. Problems are listed by the spreadsheet's row number.
+  A sheet over the catalog; Check and Import stay pinned at the bottom.
 */
 
 interface Parsed {
@@ -54,14 +55,7 @@ const counts = (r: ImportResult) => `${r.stylesCreated} new styles, ${r.variants
 
 function Outcome({ check, done }: { check: ImportResult | null; done: ImportResult | null }) {
   if (done) {
-    return (
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SuccessNotice>Imported {counts(done)}.</SuccessNotice>
-        <LinkButton href="/catalog" variant="secondary" size="sm">
-          Open the catalog
-        </LinkButton>
-      </div>
-    );
+    return <SuccessNotice>Imported {counts(done)}. They are in the catalog now.</SuccessNotice>;
   }
   if (!check) return null;
   return (
@@ -109,10 +103,14 @@ function useImportFlow(slug: string, defs: AttributeDefinition[]) {
   return { run, parsed, check, done, onFile, send, problems: allProblems(parsed, [check, done]), canImport: isReady(parsed, check, done) };
 }
 
-function Actions({ flow }: { flow: ReturnType<typeof useImportFlow> }) {
+function Actions({ flow, onClose }: { flow: ReturnType<typeof useImportFlow>; onClose: () => void }) {
   const canCheck = flow.parsed !== null && flow.parsed.rows.length > 0 && flow.done === null;
+  if (flow.done) return <Button onPress={onClose}>Done</Button>;
   return (
-    <div className="flex flex-wrap gap-2">
+    <>
+      <Button variant="secondary" onPress={onClose}>
+        Cancel
+      </Button>
       <Button
         variant={flow.canImport ? "secondary" : "primary"}
         isDisabled={!canCheck}
@@ -124,39 +122,49 @@ function Actions({ flow }: { flow: ReturnType<typeof useImportFlow> }) {
       <Button isDisabled={!flow.canImport} isLoading={flow.run.isPending && flow.canImport} onPress={() => flow.send(false)}>
         Import
       </Button>
-    </div>
+    </>
   );
 }
 
-export function ImportScreen({ slug }: { slug: string }) {
-  const defs = useAttributes(slug);
+function ImportBody({ slug, onClose }: { slug: string; onClose: () => void }) {
+  const defs = useCatalogAttributes(slug);
   const flow = useImportFlow(slug, defs.data ?? []);
   const { parsed, check, done, run, problems } = flow;
-  if (defs.isPending) return <Spinner label="Loading the catalog's attributes" />;
   return (
-    <div>
-      <PageHeader
-        title="Import items"
-        back={{ href: "/catalog", label: "Catalog" }}
-        description="Bring in your items and the stock on your shelves from a spreadsheet."
-      />
-      <div className="flex max-w-3xl flex-col gap-6">
-        <Card as="section" title="1. Get the template" description="One row per size and colour. Rows with the same code become one style.">
-          <Button variant="secondary" icon={Download} onPress={() => downloadTemplate(defs.data ?? [])}>
-            Download template
-          </Button>
-        </Card>
-        <Card as="section" title="2. Choose your file, check it, import it">
-          <div className="flex flex-col gap-4">
+    <Modal
+      isOpen
+      onClose={onClose}
+      side="right"
+      size="lg"
+      title="Import items"
+      description="Bring in your items and the stock on your shelves from a spreadsheet."
+      footer={<Actions flow={flow} onClose={onClose} />}
+    >
+      {defs.isPending ? (
+        <Spinner label="Loading the catalog's attributes" />
+      ) : (
+        <div className="flex flex-col gap-8">
+          <FormSection title="1. Get the template" description="One row per size and colour. Rows with the same code become one style.">
+            <div>
+              <Button variant="secondary" icon={Download} onPress={() => downloadTemplate(defs.data ?? [])}>
+                Download template
+              </Button>
+            </div>
+          </FormSection>
+          <FormSection title="2. Choose your file, check it, import it">
             <FilePicker onFile={(e) => void flow.onFile(e)} />
             {parsed ? <p className="text-sm text-muted">{`${parsed.fileName}: ${parsed.rows.length} rows ready to check.`}</p> : null}
             <Outcome check={check} done={done} />
             {run.error ? <ErrorState message={run.error.message} /> : null}
             <Problems problems={problems} />
-            <Actions flow={flow} />
-          </div>
-        </Card>
-      </div>
-    </div>
+          </FormSection>
+        </div>
+      )}
+    </Modal>
   );
+}
+
+/** "Import items" as a sheet: mounted only while open, so each import starts fresh. */
+export function ImportSheet({ slug, isOpen, onClose }: { slug: string; isOpen: boolean; onClose: () => void }) {
+  return isOpen ? <ImportBody slug={slug} onClose={onClose} /> : null;
 }

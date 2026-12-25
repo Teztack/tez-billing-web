@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Supplier } from "@/api/admin/purchases.api";
 import { PlusIcon, StockIcon } from "@/assets/icons";
-import { Button, Card, ErrorState, LinkButton, PageHeader, Segmented, Select, Spinner, TextInput } from "@/components/ui";
+import { Button, Combobox, EmptyState, ErrorState, FormSection, LinkButton, Modal, Segmented, Spinner, TextInput, useToast } from "@/components/ui";
 import { ItemSearch } from "@/features/shared/ItemSearch";
 import { useStoreSettings } from "@/hooks/use-billing";
 import { useCreatePurchase, useSuppliers } from "@/hooks/use-purchases";
@@ -13,25 +13,47 @@ import { formatInr } from "@/lib/retail";
 import { PAY_MODES, todayIso } from "./purchase-labels";
 import { addItem, preview, problemsOf, toPurchaseInput, type EntryHeader, type EntryLine } from "./purchase-entry-state";
 import { PurchaseLinesTable } from "./PurchaseLinesTable";
+import { SupplierFormDialog } from "./SupplierForm";
+import { lastUsed, remember } from "@/hooks/use-remembered";
 
 /*
-  Enter a supplier's bill: who and which bill, the items (scan or search), then totals and anything paid
-  now. Saving adds the stock, averages each item's cost, and adds the unpaid part to what you owe.
+  Enter a supplier's bill in a sheet over the purchase list: who and which bill, the items (scan or search),
+  then totals and anything paid now. The bill total and Save stay pinned at the bottom. Saving adds the stock,
+  averages each item's cost, and adds the unpaid part to what you owe.
 */
 
 const SUPPLIER_PAGE = 100;
 
-function SupplierPicker({ suppliers, header, onChange }: { suppliers: Supplier[]; header: EntryHeader; onChange: (patch: Partial<EntryHeader>) => void }) {
+function SupplierPicker({
+  slug,
+  suppliers,
+  header,
+  onChange,
+}: {
+  slug: string;
+  suppliers: Supplier[];
+  header: EntryHeader;
+  onChange: (patch: Partial<EntryHeader>) => void;
+}) {
+  const [newName, setNewName] = useState<string | null>(null);
   return (
     <div className="grid gap-4 sm:grid-cols-3">
-      <Select label="Supplier" value={header.supplierId} onChange={(supplierId) => onChange({ supplierId })} isRequired>
-        <option value="">Choose…</option>
-        {suppliers.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
-        ))}
-      </Select>
+      <Combobox
+        label="Supplier"
+        value={header.supplierId}
+        options={suppliers.map((s) => ({ value: s.id, label: s.name, hint: s.gstin ?? s.phone ?? undefined }))}
+        onChange={(supplierId) => onChange({ supplierId })}
+        onCreate={setNewName}
+        createLabel="Add supplier"
+        isRequired
+      />
+      <SupplierFormDialog
+        slug={slug}
+        isOpen={newName !== null}
+        initialName={newName ?? ""}
+        onClose={() => setNewName(null)}
+        onCreated={(s) => onChange({ supplierId: s.id })}
+      />
       <TextInput label="Supplier's invoice number" value={header.invoiceNumber} onChange={(invoiceNumber) => onChange({ invoiceNumber })} isRequired />
       <TextInput label="Bill date" type="date" value={header.invoiceDate} onChange={(invoiceDate) => onChange({ invoiceDate })} isRequired />
     </div>
@@ -94,14 +116,18 @@ function PaymentFields({ header, onChange }: { header: EntryHeader; onChange: (p
   );
 }
 
+const LAST = "purchase.last";
+
 function useEntry(initialSupplierId: string) {
+  // A new purchase starts with the last supplier and payment mode used on this computer
+  const last = lastUsed<Partial<Pick<EntryHeader, "supplierId" | "payMode">>>(LAST, {});
   const [header, setHeader] = useState<EntryHeader>({
-    supplierId: initialSupplierId,
+    supplierId: initialSupplierId || (last.supplierId ?? ""),
     invoiceNumber: "",
     invoiceDate: todayIso(),
     otherCharges: "",
     paid: "",
-    payMode: "bank",
+    payMode: last.payMode ?? "bank",
     payReference: "",
     notes: "",
   });
@@ -116,82 +142,144 @@ function useEntry(initialSupplierId: string) {
   };
 }
 
-/** Totals, what is still missing, and the save button. */
-function SaveSection({ slug, entry, isInterState }: { slug: string; entry: ReturnType<typeof useEntry>; isInterState: boolean }) {
+function useSave(slug: string, entry: ReturnType<typeof useEntry>) {
   const router = useRouter();
+  const toast = useToast();
   const create = useCreatePurchase(slug);
   const [key] = useState(() => crypto.randomUUID());
   const [isTried, setIsTried] = useState(false);
   const problems = problemsOf(entry.header, entry.lines);
-
   function save() {
     setIsTried(true);
     if (problems.length > 0) return;
-    create.mutate({ input: toPurchaseInput(entry.header, entry.lines), idempotencyKey: key }, { onSuccess: (p) => router.push(`/purchases/${p.id}`) });
+    create.mutate(
+      { input: toPurchaseInput(entry.header, entry.lines), idempotencyKey: key },
+      {
+        onSuccess: (p) => {
+          remember(LAST, { supplierId: entry.header.supplierId, payMode: entry.header.payMode });
+          toast(`Purchase ${p.number} saved`, { action: { label: "Print labels", href: `/stock/labels?purchase=${p.id}` } });
+          router.push(`/purchases/${p.id}`);
+        },
+      },
+    );
   }
+  return { save, create, shownProblems: isTried ? problems : [] };
+}
 
-  const error = create.error instanceof ApiError ? create.error : null;
+function EntryFooter({ total, isSaving, onSave, onClose }: { total: number | null; isSaving: boolean; onSave: () => void; onClose: () => void }) {
   return (
-    <div className="flex flex-col gap-5">
-      <Totals lines={entry.lines} header={entry.header} taxLabel={isInterState ? "IGST" : "CGST + SGST"} />
-      {isTried && problems.length > 0 ? <ErrorState message={problems.join(" ")} /> : null}
-      {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
-      <Button icon={StockIcon} isFullWidth isLoading={create.isPending} onPress={save}>
-        {create.isPending ? "Saving…" : "Save purchase"}
+    <>
+      <p className="mr-auto text-sm text-muted">
+        Bill total <span className="text-base font-semibold text-fg tabular-nums">{total === null ? "—" : formatInr(total)}</span>
+      </p>
+      <Button variant="secondary" onPress={onClose}>
+        Cancel
       </Button>
-    </div>
+      <Button icon={StockIcon} isLoading={isSaving} onPress={onSave}>
+        {isSaving ? "Saving…" : "Save purchase"}
+      </Button>
+    </>
   );
 }
 
-function EntryForm({ slug, suppliers, initialSupplierId }: { slug: string; suppliers: Supplier[]; initialSupplierId: string }) {
+/** IGST when the supplier is in another state than the store, else CGST + SGST. */
+const taxLabelFor = (supplierState?: string | null, storeState?: string | null) =>
+  supplierState && storeState && supplierState !== storeState ? "IGST" : "CGST + SGST";
+
+function EntryForm({ slug, suppliers, initialSupplierId, onClose }: { slug: string; suppliers: Supplier[]; initialSupplierId: string; onClose: () => void }) {
   const store = useStoreSettings(slug);
   const entry = useEntry(initialSupplierId);
-  const supplierState = suppliers.find((s) => s.id === entry.header.supplierId)?.stateCode;
-  const storeState = store.data?.stateCode;
-  const isInterState = Boolean(supplierState && storeState && supplierState !== storeState);
+  const { save, create, shownProblems } = useSave(slug, entry);
+  const taxLabel = taxLabelFor(suppliers.find((s) => s.id === entry.header.supplierId)?.stateCode, store.data?.stateCode);
+  const total = preview(entry.lines, entry.header.otherCharges).totalMinor;
+  const error = create.error instanceof ApiError ? create.error : null;
   return (
-    <div className="flex flex-col gap-6">
-      <Card as="section" title="Supplier's bill">
-        <SupplierPicker suppliers={suppliers} header={entry.header} onChange={entry.patchHeader} />
-      </Card>
-      <Card as="section" title="Items" description="Scan each item's barcode or search by name, style code or SKU.">
-        <div className="flex flex-col gap-4">
+    <SheetFrame onClose={onClose} footer={<EntryFooter total={total} isSaving={create.isPending} onSave={save} onClose={onClose} />}>
+      <div className="flex flex-col gap-8">
+        <FormSection title="Supplier's bill">
+          <SupplierPicker slug={slug} suppliers={suppliers} header={entry.header} onChange={entry.patchHeader} />
+        </FormSection>
+        <FormSection title="Items" description="Scan each item's barcode or search by name, style code or SKU.">
           <ItemSearch slug={slug} onAdd={entry.add} />
           {entry.lines.length > 0 ? <PurchaseLinesTable lines={entry.lines} onChange={entry.patchLine} onRemove={entry.remove} /> : null}
-        </div>
-      </Card>
-      <Card as="section" title="Totals and payment">
-        <div className="grid gap-8 md:grid-cols-2">
-          <PaymentFields header={entry.header} onChange={entry.patchHeader} />
-          <SaveSection slug={slug} entry={entry} isInterState={isInterState} />
-        </div>
-      </Card>
-    </div>
+        </FormSection>
+        <FormSection title="Totals and payment">
+          <div className="grid gap-8 md:grid-cols-2">
+            <PaymentFields header={entry.header} onChange={entry.patchHeader} />
+            <Totals lines={entry.lines} header={entry.header} taxLabel={taxLabel} />
+          </div>
+        </FormSection>
+        {shownProblems.length > 0 ? <ErrorState message={shownProblems.join(" ")} /> : null}
+        {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
+      </div>
+    </SheetFrame>
   );
 }
 
-export function PurchaseEntry({ slug, initialSupplierId }: { slug: string; initialSupplierId: string }) {
-  const suppliers = useSuppliers(slug, { pageSize: SUPPLIER_PAGE });
-  if (suppliers.isPending) return <Spinner label="Loading suppliers" />;
-  if (suppliers.error)
-    return <ErrorState message={suppliers.error.message} requestId={suppliers.error instanceof ApiError ? suppliers.error.requestId : undefined} />;
-  const list = suppliers.data.data;
+/** The sheet around the entry (the footer differs while suppliers load). */
+function SheetFrame({ onClose, footer, children }: { onClose: () => void; footer?: ReactNode; children: ReactNode }) {
   return (
-    <div>
-      <PageHeader
-        title="New purchase"
-        back={{ href: "/purchases", label: "Purchases" }}
-        description="Type in a supplier's bill. Stock and costs update when you save."
-      />
-      {list.length === 0 ? (
-        <Card as="section" title="Add a supplier first" description="Purchases are entered against a supplier.">
-          <LinkButton href="/suppliers/new" icon={PlusIcon}>
-            Add a supplier
-          </LinkButton>
-        </Card>
-      ) : (
-        <EntryForm slug={slug} suppliers={list} initialSupplierId={initialSupplierId} />
-      )}
-    </div>
+    <Modal
+      isOpen
+      onClose={onClose}
+      side="right"
+      size="xl"
+      title="New purchase"
+      description="Type in a supplier's bill. Stock and costs update when you save."
+      footer={footer}
+    >
+      {children}
+    </Modal>
   );
+}
+
+function EntryBody({ slug, initialSupplierId, onClose }: { slug: string; initialSupplierId: string; onClose: () => void }) {
+  const suppliers = useSuppliers(slug, { pageSize: SUPPLIER_PAGE });
+  if (suppliers.isPending) {
+    return (
+      <SheetFrame onClose={onClose}>
+        <Spinner label="Loading suppliers" />
+      </SheetFrame>
+    );
+  }
+  if (suppliers.error) {
+    return (
+      <SheetFrame onClose={onClose}>
+        <ErrorState message={suppliers.error.message} requestId={suppliers.error instanceof ApiError ? suppliers.error.requestId : undefined} />
+      </SheetFrame>
+    );
+  }
+  const list = suppliers.data.data;
+  if (list.length === 0) {
+    return (
+      <SheetFrame onClose={onClose}>
+        <EmptyState
+          title="Add a supplier first"
+          action={
+            <LinkButton href="/suppliers?new=1" variant="primary" icon={PlusIcon}>
+              Add a supplier
+            </LinkButton>
+          }
+        >
+          Purchases are entered against a supplier.
+        </EmptyState>
+      </SheetFrame>
+    );
+  }
+  return <EntryForm slug={slug} suppliers={list} initialSupplierId={initialSupplierId} onClose={onClose} />;
+}
+
+/** "New purchase" as a sheet: mounted only while open, so every purchase starts empty. */
+export function PurchaseEntrySheet({
+  slug,
+  isOpen,
+  initialSupplierId,
+  onClose,
+}: {
+  slug: string;
+  isOpen: boolean;
+  initialSupplierId: string;
+  onClose: () => void;
+}) {
+  return isOpen ? <EntryBody slug={slug} initialSupplierId={initialSupplierId} onClose={onClose} /> : null;
 }

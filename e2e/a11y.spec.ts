@@ -38,3 +38,12 @@ test("@a11y a customer's credit ledger has no serious accessibility problems", a
   await page.getByRole("heading", { level: 1, name: "Priya Raman" }).waitFor();
   await expectAccessible(page);
 });
+
+test("@a11y a form in a dialog has no serious accessibility problems", async ({ page }) => {
+  await page.goto("/customers?new=1");
+  await page.getByLabel("Email").fill("owner@acme.test");
+  await page.getByLabel("Password").fill("password-1234");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("dialog", { name: "Add a customer" }).waitFor();
+  await expectAccessible(page);
+});

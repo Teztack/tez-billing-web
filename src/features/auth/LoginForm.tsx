@@ -10,7 +10,7 @@ import { ApiError } from "@/lib/api-client";
 
 /* Email + password sign-in. On success: to the billing counter (or ?redirect=, same-site paths only). */
 
-const safeRedirect = (target: string | null) => (target?.startsWith("/") && !target.startsWith("//") ? target : "/pos");
+const safeRedirect = (target: string | null) => (target?.startsWith("/") && !target.startsWith("//") ? target : "/dashboard");
 
 export function LoginForm({ redirectTo }: { redirectTo: string | null }) {
   const signIn = useSignIn();

@@ -28,19 +28,48 @@ test("a cashier scans an item, takes cash and gets a GST invoice", async ({ page
   await scan.press("Enter");
   await expect(page.getByLabel(/Quantity of Cotton Kurta/)).toHaveText("2");
   // The live invoice preview shows the GST totals before anything is saved
-  const preview = page.getByRole("complementary", { name: "Invoice preview" });
+  await page.getByRole("button", { name: "Preview invoice" }).click();
+  const preview = page.getByRole("dialog", { name: "Invoice preview" });
   await expect(preview).toContainText("₹2,598.00");
   await expect(preview).toContainText("GSTIN 33AAACB1234C1Z5");
-  await page.getByRole("button", { name: "Fill" }).first().click();
-  await page.getByRole("button", { name: "Save & print" }).click();
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+  // One click: the whole bill in cash, saved and printed
+  await page.getByRole("button", { name: "Cash: pay in full and print" }).click();
   await expect(page.getByRole("article", { name: /Invoice ACM\// })).toContainText("TAX INVOICE");
   await expect(page.getByRole("article")).toContainText("GSTIN 33AAACB1234C1Z5");
+});
+
+test("a best seller is one tap away, and the F9 key saves and prints", async ({ page }) => {
+  await page.goto("/pos");
+  await signIn(page);
+  await expect(page.getByRole("heading", { level: 1, name: "New bill" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page
+    .getByRole("region", { name: "Quick add" })
+    .getByRole("button", { name: /^Add Cotton Kurta/ })
+    .first()
+    .click();
+  await expect(page.getByRole("table", { name: "Items on this bill" })).toContainText("Cotton Kurta");
+  // Typing shows suggestions without pressing Enter
+  const scan = page.getByLabel("Scan barcode or search item");
+  await scan.fill("kurta");
+  await expect(page.getByRole("list", { name: "Search results" })).toContainText("KRT101-L-NAVY");
+  await scan.press("ArrowDown");
+  await scan.press("Enter");
+  await expect(page.getByRole("table", { name: "Items on this bill" })).toContainText("L");
+  await page.getByRole("button", { name: "Split, credit or wallet" }).click();
+  await page.getByRole("button", { name: "Fill" }).first().click();
+  await page.keyboard.press("F9");
+  await expect(page.getByRole("article", { name: /Invoice ACM\// })).toContainText("TAX INVOICE");
 });
 
 test("a customer exchanges a kurta: return to a credit note, then use it at billing", async ({ page }) => {
   await page.goto("/returns");
   await signIn(page);
   await expect(page.getByRole("heading", { level: 1, name: "Returns and exchanges" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.locator("header").getByRole("button", { name: "New return" }).click();
   const find = page.getByLabel("Invoice number or customer phone");
   await find.fill("ACM/26-27/000099");
   // An Enter pressed before the page is interactive is lost: press again until the bill opens (searching is idempotent)
@@ -65,21 +94,36 @@ test("a business buyer gets a B2B invoice with the salesperson, and the bill can
   await scan.fill("2000000000015");
   await scan.press("Enter");
   await page.getByLabel("Phone").fill("9123456780");
-  await page.getByLabel("GSTIN (business buyers)").fill("33aabcm1234d1z2");
-  await page.getByLabel("Salesperson").selectOption({ label: "Ravi Kumar" });
-  await page.getByLabel("Note on the invoice").fill("Deliver on Monday");
-  const preview = page.getByRole("complementary", { name: "Invoice preview" });
+  await page.getByRole("button", { name: /Add name, address or GSTIN|Edit details/ }).click();
+  const buyer = page.getByRole("dialog", { name: "Customer details" });
+  await buyer.getByLabel("GSTIN (business buyers)").fill("33aabcm1234d1z2");
+  await buyer.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Salesperson and note" }).click();
+  const details = page.getByRole("dialog", { name: "Sale details" });
+  const person = details.getByRole("combobox", { name: "Salesperson" });
+  await person.click();
+  await person.fill("Ravi");
+  await person.press("Enter");
+  await details.getByLabel("Note on the invoice").fill("Deliver on Monday");
+  await details.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("Served by Ravi Kumar")).toBeVisible();
+  await page.getByRole("button", { name: "Preview invoice" }).click();
+  const preview = page.getByRole("dialog", { name: "Invoice preview" });
   await expect(preview).toContainText("GSTIN 33AABCM1234D1Z2");
   await expect(preview).toContainText("Served by Ravi Kumar");
-  await page.getByRole("button", { name: "Fill" }).first().click();
+  await preview.getByRole("button", { name: "Close" }).click();
+  // The split payment fields still work: Fill puts the whole amount on UPI
+  await page.getByRole("button", { name: "Split, credit or wallet" }).click();
+  await page.getByRole("button", { name: "Fill" }).nth(1).click();
   await page.getByRole("button", { name: "Save & print" }).click();
   const invoice = page.getByRole("article", { name: /Invoice ACM\// });
   await expect(invoice).toContainText("GSTIN 33AABCM1234D1Z2");
   await expect(invoice).toContainText("Deliver on Monday");
-  await page.getByRole("link", { name: "Duplicate bill" }).click();
+  await page.getByRole("button", { name: "More actions for this bill" }).click();
+  await page.getByRole("menuitem", { name: "Duplicate bill" }).click();
   await expect(page.getByRole("status").filter({ hasText: "A copy of ACM/" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Items on this bill" })).toContainText("Cotton Kurta");
-  await expect(page.getByLabel("GSTIN (business buyers)")).toHaveValue("33AABCM1234D1Z2");
+  await expect(page.getByText("GSTIN 33AABCM1234D1Z2")).toBeVisible();
 });
 
 test("a customer pays back part of their credit", async ({ page }) => {
@@ -89,11 +133,14 @@ test("a customer pays back part of their credit", async ({ page }) => {
   await expect(page).toHaveURL(/show=due/);
   await page.getByRole("link", { name: "Priya Raman" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Priya Raman" })).toBeVisible();
-  await page.getByRole("button", { name: "UPI" }).click();
-  await page.getByLabel("Amount (₹)").fill("400");
-  await page.getByLabel("Reference (optional)").fill("UPI-7781");
   await page.getByRole("button", { name: "Record payment" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Recorded ₹400.00" })).toBeVisible();
+  const pay = page.getByRole("dialog", { name: "Record a payment" });
+  await pay.getByRole("button", { name: "UPI" }).click();
+  await pay.getByLabel("Amount (₹)").fill("400");
+  await pay.getByLabel("Reference (optional)").fill("UPI-7781");
+  await pay.getByRole("button", { name: "Record payment" }).click();
+  await expect(pay.getByRole("status").filter({ hasText: "Recorded ₹400.00" })).toBeVisible();
+  await pay.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("table", { name: "Credit ledger" })).toContainText("UPI-7781");
   await expect(page.getByText("₹600.00").first()).toBeVisible();
 });
@@ -109,6 +156,7 @@ test("the owner reads the dashboard and downloads the GST summary", async ({ pag
   await page.getByRole("button", { name: "Show as table" }).click();
   await expect(page.getByRole("table", { name: "Sales by day" })).toContainText("₹23,400.00");
   await page.getByRole("button", { name: "Size" }).click();
+  await page.getByRole("navigation", { name: "Reports" }).getByRole("link", { name: "GST" }).click();
   const gstCard = page.locator("section").filter({ hasText: "GST by HSN and rate" }).last();
   const download = page.waitForEvent("download");
   await gstCard.getByRole("button", { name: "Download CSV" }).click();
@@ -136,9 +184,11 @@ test("members read the support team's answer and ask a new question", async ({ p
   await page.getByRole("link", { name: "Export button does nothing" }).click();
   await expect(page.getByText("Fixed in version 2.1. Please try again.")).toBeVisible();
   await page.getByRole("link", { name: "All tickets" }).click();
-  await page.getByLabel("Subject").fill("Invoices are late");
-  await page.getByLabel("What happened?").fill("Since Monday.");
-  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Ask for help" }).click();
+  const ask = page.getByRole("dialog", { name: "Ask for help" });
+  await ask.getByLabel("Subject").fill("Invoices are late");
+  await ask.getByLabel("What happened?").fill("Since Monday.");
+  await ask.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Sent." })).toBeVisible();
 });
 

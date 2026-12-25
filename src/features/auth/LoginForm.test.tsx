@@ -21,7 +21,7 @@ describe("LoginForm", () => {
   test("success goes to the billing counter; off-site redirects are ignored", async () => {
     renderWithQuery(<LoginForm redirectTo="//evil.example/x" />);
     fill("owner@acme.test", "password-1234");
-    await waitFor(() => expect(window.location.pathname).toBe("/pos"));
+    await waitFor(() => expect(window.location.pathname).toBe("/dashboard"));
     expect(window.location.host).toBe("acme.localhost:3000");
   });
 });
